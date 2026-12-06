@@ -1,0 +1,51 @@
+name: Bug report
+description: Something in Great Dark Delve Tools went wrong at the table.
+title: "[Bug] "
+body:
+  - type: input
+    id: foundry
+    attributes:
+      label: Foundry VTT version
+      description: Shown in the Foundry setup screen or the Configuration tab.
+      placeholder: "14"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: coriolis-tgd version
+      description: The Coriolis The Great Dark system version from Setup.
+      placeholder: "2.1.1"
+    validations:
+      required: true
+  - type: input
+    id: module
+    attributes:
+      label: Great Dark Delve Tools version
+      description: Shown on the module in Setup.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including any red text in the browser console (F12).
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the delve panel
+        2. Advance
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true

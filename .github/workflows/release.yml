@@ -1,0 +1,62 @@
+# Builds the Foundry package when a version tag is pushed (for example v0.1.0).
+# A tag that contains a hyphen, such as v0.1.0-beta.1, is published as a
+# GitHub pre-release. Pre-releases are skipped by releases/latest, so those
+# packages point manifest and download at that tag's own files.
+# Do not run this by hand. Pushing the tag is what publishes the zip.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v4
+
+      - name: Set the manifest version from the tag
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          if [[ "$TAG" == *-* ]]; then
+            BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+            jq --arg version "$VERSION" \
+              --arg manifest "${BASE}/module.json" \
+              --arg download "${BASE}/module.zip" \
+              '.version = $version | .manifest = $manifest | .download = $download' \
+              module.json > module.release.json
+          else
+            jq --arg version "$VERSION" '.version = $version' module.json > module.release.json
+          fi
+          mv module.release.json module.json
+
+      - name: Build module.zip
+        run: |
+          set -euo pipefail
+          zip -r module.zip \
+            module.json \
+            LICENSE \
+            README.md \
+            CHANGELOG.md \
+            lang \
+            scripts \
+            styles \
+            templates
+
+      - name: Attach module.json and module.zip to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            module.json
+            module.zip
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

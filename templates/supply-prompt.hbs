@@ -1,0 +1,44 @@
+<section class="gddt-window">
+  <p>{{body}}</p>
+  {{#if isOpen}}
+  <p>{{localize "GDDT.Supply.Requested"}} <strong>{{requested}}</strong></p>
+  <p>{{localize "GDDT.Supply.Spent"}} <strong>{{groupSpent}}</strong></p>
+  <p class="{{#if groupShortfall}}gddt-warn{{/if}}">{{localize "GDDT.Supply.StillShort"}} <strong>{{groupShortfall}}</strong></p>
+  {{#if hasActor}}
+  <p>{{availableLine}}</p>
+  {{#if several}}
+  <label class="gddt-field">
+    <span>{{localize "GDDT.GM.Name"}}</span>
+    <select name="actorId">
+      {{#each actors}}
+      <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+      {{/each}}
+    </select>
+  </label>
+  {{/if}}
+  {{#if personal}}<p class="gddt-warn">{{personal}}</p>{{/if}}
+  <label class="gddt-field">
+    <span>{{localize "GDDT.Supply.Amount"}}</span>
+    <input type="number" name="amount" min="0" step="1" value="{{draft}}" />
+  </label>
+  <div class="gddt-actions">
+    <button type="button" data-action="claim">{{localize "GDDT.Supply.Claim"}}</button>
+    <button type="button" data-action="pass">{{localize "GDDT.Supply.Pass"}}</button>
+  </div>
+  {{else}}
+  <p class="gddt-hint">{{localize "GDDT.Player.NoCharacter"}}</p>
+  <div class="gddt-actions">
+    <button type="button" data-action="dismiss">{{localize "GDDT.Supply.Dismiss"}}</button>
+  </div>
+  {{/if}}
+  {{#if hasLines}}
+  <ul class="gddt-list">
+    {{#each lines}}<li>{{this}}</li>{{/each}}
+  </ul>
+  {{/if}}
+  {{else}}
+  <div class="gddt-actions">
+    <button type="button" data-action="dismiss">{{localize "GDDT.Supply.Dismiss"}}</button>
+  </div>
+  {{/if}}
+</section>

@@ -1,0 +1,15 @@
+{
+  "name": "great-dark-delve-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Development tools for the Foundry module. The package Foundry installs is module.json.",
+  "scripts": {
+    "test": "node --test tests/",
+    "lint": "eslint scripts tests",
+    "check": "node --test tests/ && node --check scripts/module.mjs"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.1"
+  }
+}
