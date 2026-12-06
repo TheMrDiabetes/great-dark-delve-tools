@@ -19,6 +19,7 @@ import { notify } from "./ui.mjs";
 
 Hooks.once("init", () => {
   registerSettings();
+  registerChatRolls();
   Hooks.on("getSceneControlButtons", (controls) => {
     const tokens = Array.isArray(controls)
       ? controls.find((entry) => entry?.name === "tokens" || entry?.name === "token")
@@ -41,7 +42,6 @@ Hooks.once("init", () => {
 Hooks.once("ready", async () => {
   if (game.system.id !== SYSTEM_ID) notify("warn", "GDDT.Warn.SystemMissing");
   registerSocket();
-  registerChatRolls();
   installApi();
   onPublicChange(refreshOpenViews);
   watchDocuments();

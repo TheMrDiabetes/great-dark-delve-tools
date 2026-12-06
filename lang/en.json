@@ -61,7 +61,9 @@
       "SpendHint": "Type how much each explorer spends. This works when that player is away. It reduces the quantity on their Supply item.",
       "SpendFor": "Spend",
       "RecordHint": "Use this when you are testing alone, or when a player is away. It spends that explorer's Supply item.",
-      "RecordAmount": "Amount"
+      "RecordAmount": "Amount",
+      "On": "On",
+      "Off": "Off"
     },
     "Player": {
       "Title": "Delve",
@@ -88,6 +90,8 @@
       "Amount": "Your offer",
       "Claim": "Offer this",
       "ClaimFor": "Spend for {name}",
+      "AmountFor": "How much {name} spends. They hold {held}.",
+      "NeedPositive": "Enter an amount above zero. Nothing was spent.",
       "Pass": "Offer nothing",
       "Available": "{name} has {available} supply",
       "Requested": "Asked for",

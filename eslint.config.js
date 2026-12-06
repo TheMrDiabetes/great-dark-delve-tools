@@ -12,6 +12,7 @@ const foundryGlobals = {
   console: "readonly",
   document: "readonly",
   window: "readonly",
+  Element: "readonly",
   setTimeout: "readonly",
   clearTimeout: "readonly",
   MutationObserver: "readonly",

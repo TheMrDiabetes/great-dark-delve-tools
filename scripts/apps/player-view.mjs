@@ -68,11 +68,22 @@ export class PlayerView extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext() {
     const pub = getPublic();
     const delve = pub.delves?.[pub.activeDelveId] ?? null;
-    const mine = explorersForUser()[0] ?? null;
-    const hope = readHope(mine);
+    const owned = explorersForUser();
     const request = pub.supplyRequest ?? null;
     const claims = request?.claims ?? [];
     const groupSpent = claims.reduce((sum, claim) => sum + (Number(claim.spent) || 0), 0);
+    const hopes = owned.map((actor) => {
+      const hope = readHope(actor);
+      return {
+        line: game.i18n.format("GDDT.GM.HopeLine", {
+          name: actor.name,
+          text: hope
+            ? game.i18n.format("GDDT.GM.HopeValue", hope)
+            : game.i18n.localize("GDDT.Player.HopeUnknown"),
+        }),
+        empty: !hope || hope.value <= 0,
+      };
+    });
     return {
       delve: delve ? {
         name: delve.name || game.i18n.localize("GDDT.GM.Unnamed"),
@@ -99,16 +110,8 @@ export class PlayerView extends HandlebarsApplicationMixin(ApplicationV2) {
         })),
       } : null,
       supplyTotal: pub.supplyTotal ?? 0,
-      hopeLine: !mine
-        ? ""
-        : game.i18n.format("GDDT.GM.HopeLine", {
-          name: mine.name,
-          text: hope
-            ? game.i18n.format("GDDT.GM.HopeValue", hope)
-            : game.i18n.localize("GDDT.Player.HopeUnknown"),
-        }),
-      hopeEmpty: Boolean(mine) && (!hope || hope.value <= 0),
-      hasCharacter: Boolean(mine),
+      hopes,
+      hasCharacter: hopes.length > 0,
       canOffer: !game.user.isGM && request?.status === "open",
       requestOpen: request?.status === "open",
       requested: request?.requested ?? 0,
@@ -119,8 +122,25 @@ export class PlayerView extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @this {PlayerView} */
   static async onOffer() {
-    const { SupplyPrompt } = await import("./supply-prompt.mjs");
-    const requestId = getPublic().supplyRequest?.id;
-    return SupplyPrompt.open(requestId);
+    const { offerSupply } = await import("../offer.mjs");
+    const owned = explorersForUser();
+    const request = getPublic().supplyRequest;
+    if (!owned.length) {
+      console.warn("great-dark-delve-tools | Offer supply ignored; this user owns no explorer");
+      return;
+    }
+    if (!request || request.status !== "open") {
+      console.warn("great-dark-delve-tools | Offer supply ignored; no open request");
+      return;
+    }
+    const groupSpent = (request.claims ?? []).reduce((sum, claim) => sum + (Number(claim.spent) || 0), 0);
+    for (const actor of owned) {
+      await offerSupply(actor, {
+        id: request.id,
+        requested: request.requested,
+        groupSpent,
+        holders: request.holders || owned.length,
+      });
+    }
   }
 }

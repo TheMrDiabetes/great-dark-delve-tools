@@ -9,7 +9,9 @@
   <details class="gddt-block" open>
     <summary>{{localize "GDDT.Player.Hope"}}</summary>
     {{#if hasCharacter}}
-    <p class="{{#if hopeEmpty}}gddt-warn{{/if}}">{{hopeLine}}</p>
+    {{#each hopes}}
+    <p class="{{#if empty}}gddt-warn{{/if}}">{{line}}</p>
+    {{/each}}
     {{else}}
     <p class="gddt-hint">{{localize "GDDT.Player.NoCharacter"}}</p>
     {{/if}}

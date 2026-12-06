@@ -5,7 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0-beta.3] - Unreleased
+## [0.1.0-beta.4] - Unreleased
+
+### Fixed
+
+- Chat card buttons for blight rolls and supply spends work for players as well as the GM. Clicks are caught on every client, ownership uses `actor.isOwner`, and a spend the player cannot write is sent to the active GM. Each early return logs `console.warn`.
+- The supply amount box is readable on the dark theme. It starts at that explorer's fair share of what is still short, and never above what they hold. Zero or a blank amount is refused.
+- The player window lists Hope for every explorer that user owns, with their assigned character first.
+- Explored, show-zone, and show-blight toggles show On or Off, a filled or empty mark, and `aria-pressed`.
+- Offer supply on the player window opens the same amount dialog.
+
+## [0.1.0-beta.3] - 2026-12-06
 
 ### Fixed
 

@@ -5,7 +5,7 @@
 
 import { MODULE_ID } from "./constants.mjs";
 import { arrivalPhrase } from "./model.mjs";
-import { rollBlightArmor } from "./system.mjs";
+import { rollBlightArmor, userOwnsActor } from "./system.mjs";
 import { escapeHtml, notifyText } from "./ui.mjs";
 
 /**
@@ -112,45 +112,87 @@ export async function postSupplyOpen(request, explorers = []) {
 }
 
 /**
- * Clicks on blight and supply cards. Only the v14 HTML chat hook.
- * data-action is not used: the chat log treats that as its own button and swallows the click.
+ * Clicks on blight and supply cards. Registered from init so every client
+ * binds cards as they render. A capture listener covers a card that was
+ * drawn before the hook, which is what happened for the player session.
+ * data-action is not used: the chat log treats that as its own button.
  */
 export function registerChatRolls() {
+  if (registerChatRolls.done) return;
+  registerChatRolls.done = true;
   Hooks.on("renderChatMessageHTML", (message, html) => {
-    const root = html instanceof HTMLElement ? html : html?.[0];
-    if (!root?.querySelectorAll) return;
-    for (const button of root.querySelectorAll(".gddt-roll-blight")) {
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const stored = message?.getFlag?.(MODULE_ID, "blightRoll") ?? {};
-        const actorId = button.dataset.gddtActor || stored.actorId;
-        const level = Number(button.dataset.gddtLevel ?? stored.level);
-        const actor = game.actors.get(actorId);
-        if (!actor) {
-          console.warn(`${MODULE_ID} | blight button has no actor`, actorId);
-          return;
-        }
-        if (!mayRollFor(actor)) {
-          console.warn(`${MODULE_ID} | ${game.user.name} cannot roll blight armor for ${actor.name}`);
-          return;
-        }
-        rollBlightArmor(actor, level).catch((error) => {
-          console.warn(`${MODULE_ID} | blight button failed`, error);
-        });
-      });
+    const root = messageRoot(message, html);
+    if (!root?.querySelectorAll) {
+      console.warn(`${MODULE_ID} | renderChatMessageHTML had no element`, message?.id);
+      return;
     }
-    for (const button of root.querySelectorAll(".gddt-claim")) {
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const actorId = button.dataset.gddtActor;
-        const requestId = message?.getFlag?.(MODULE_ID, "requestId") ?? null;
-        claimFromChat(actorId, requestId).catch((error) => {
-          console.warn(`${MODULE_ID} | supply button failed`, error);
-        });
-      });
+    const flags = message?.flags?.[MODULE_ID] ?? {};
+    const buttons = root.querySelectorAll(".gddt-roll-blight, .gddt-claim");
+    if ((flags.blightRoll || flags.claimActors) && !buttons.length) {
+      console.warn(`${MODULE_ID} | chat card ${message.id} rendered without its buttons`);
     }
+    for (const button of buttons) button.dataset.gddtBound = "1";
+  });
+  document.addEventListener("click", (event) => {
+    const node = event.target instanceof Element ? event.target : event.target?.parentElement;
+    const button = node?.closest?.(".gddt-roll-blight, .gddt-claim");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const messageId = button.closest("[data-message-id]")?.dataset?.messageId;
+    const message = game.messages?.get(messageId);
+    if (button.classList.contains("gddt-roll-blight")) handleRollClick(button, message);
+    else handleClaimClick(button, message);
+  }, true);
+}
+
+/**
+ * @param {ChatMessage|undefined} message
+ * @param {unknown} html
+ * @returns {HTMLElement|null}
+ */
+function messageRoot(message, html) {
+  if (html instanceof HTMLElement) return html;
+  if (html?.[0] instanceof HTMLElement) return html[0];
+  return message?.element ?? null;
+}
+
+/**
+ * @param {HTMLElement} button
+ * @param {ChatMessage|undefined} message
+ */
+function handleRollClick(button, message) {
+  const stored = message?.getFlag?.(MODULE_ID, "blightRoll") ?? {};
+  const actorId = button.dataset.gddtActor || stored.actorId;
+  const level = Number(button.dataset.gddtLevel ?? stored.level);
+  const actor = game.actors.get(actorId);
+  if (!actor) {
+    console.warn(`${MODULE_ID} | blight button has no actor`, actorId);
+    return;
+  }
+  if (!mayRollFor(actor)) {
+    console.warn(`${MODULE_ID} | ${game.user.name} cannot roll blight armor for ${actor.name}`);
+    notifyText("warn", game.i18n.format("GDDT.Warn.ClaimRejected", { name: actor.name }));
+    return;
+  }
+  rollBlightArmor(actor, level).catch((error) => {
+    console.warn(`${MODULE_ID} | blight button failed`, error);
+  });
+}
+
+/**
+ * @param {HTMLElement} button
+ * @param {ChatMessage|undefined} message
+ */
+function handleClaimClick(button, message) {
+  const actorId = button.dataset.gddtActor;
+  const requestId = message?.getFlag?.(MODULE_ID, "requestId") ?? null;
+  if (!actorId) {
+    console.warn(`${MODULE_ID} | supply button has no explorer`);
+    return;
+  }
+  claimFromChat(actorId, requestId).catch((error) => {
+    console.warn(`${MODULE_ID} | supply button failed`, error);
   });
 }
 
@@ -160,14 +202,9 @@ export function registerChatRolls() {
  * @returns {boolean}
  */
 function mayRollFor(actor) {
-  if (game.user.isGM) return true;
-  if (game.user.character?.id === actor.id) return true;
-  try {
-    return Boolean(actor.testUserPermission?.(game.user, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER));
-  } catch (error) {
-    console.warn(`${MODULE_ID} | permission check failed`, error);
-    return false;
-  }
+  const owns = userOwnsActor(actor);
+  if (!owns) console.warn(`${MODULE_ID} | ${game.user.name} is not an owner of ${actor.name}`);
+  return owns;
 }
 
 /**
@@ -175,38 +212,24 @@ function mayRollFor(actor) {
  * @param {string|null} requestId
  */
 async function claimFromChat(actorId, requestId) {
-  const { submitClaim } = await import("./supply.mjs");
+  const { offerSupply } = await import("./offer.mjs");
+  const { getPublic } = await import("./state.mjs");
   const actor = game.actors.get(actorId);
-  if (!actor) return;
-  const allowed = game.user.isGM || mayRollFor(actor);
-  if (!allowed) {
-    console.warn(`${MODULE_ID} | ${game.user.name} cannot spend supply for ${actor.name}`);
+  if (!actor) {
+    console.warn(`${MODULE_ID} | supply button actor is missing`, actorId);
     return;
   }
-  const wrap = document.createElement("div");
-  const input = document.createElement("input");
-  input.type = "number";
-  input.name = "amount";
-  input.min = "0";
-  input.step = "1";
-  input.value = "1";
-  wrap.append(input);
-  const offered = await foundry.applications.api.DialogV2.prompt({
-    window: { title: game.i18n.format("GDDT.Supply.ClaimFor", { name: actor.name }) },
-    content: wrap,
-    rejectClose: false,
-    ok: {
-      callback: (_event, button) => Number(button.form?.elements?.amount?.value ?? input.value),
-    },
-  });
-  if (offered == null || Number.isNaN(Number(offered))) return;
-  await submitClaim({
-    requestId,
-    actorId: actor.id,
-    userId: game.user.id,
-    actorName: actor.name,
-    offered,
-    manual: game.user.isGM,
+  const request = getPublic().supplyRequest;
+  if (!request || request.status !== "open" || (requestId && request.id !== requestId)) {
+    console.warn(`${MODULE_ID} | supply button ignored; no open request`, requestId);
+    notifyText("warn", game.i18n.localize("GDDT.Supply.Closed"));
+    return;
+  }
+  await offerSupply(actor, {
+    id: request.id,
+    requested: request.requested,
+    groupSpent: (request.claims ?? []).reduce((sum, claim) => sum + (Number(claim.spent) || 0), 0),
+    holders: request.holders,
   });
 }
 

@@ -114,6 +114,7 @@ export function normalizeRequest(raw) {
     id: String(source.id),
     delveId: source.delveId ? String(source.delveId) : null,
     requested: nonNegativeInt(source.requested),
+    holders: Math.max(0, nonNegativeInt(source.holders)),
     status: source.status === "closed" ? "closed" : "open",
     claims,
   };
@@ -221,6 +222,32 @@ export function arrivalPhrase(direction, label) {
  * @param {unknown} value
  * @returns {boolean}
  */
+/**
+ * How much one explorer should be offered by default: an even slice of what
+ * is still short, and never more than they currently hold.
+ * @param {{ requested?: number, groupSpent?: number, holders?: number, held?: number }} input
+ * @returns {number}
+ */
+export function fairRemainingShare(input = {}) {
+  const stillShort = Math.max(0, nonNegativeInt(input.requested) - nonNegativeInt(input.groupSpent));
+  const people = Math.max(1, nonNegativeInt(input.holders) || 1);
+  const share = Math.ceil(stillShort / people);
+  return Math.min(nonNegativeInt(input.held), share);
+}
+
+/**
+ * The assigned character is listed first. Everyone else stays in name order.
+ * @param {{ id: string, name?: string }[]} entries
+ * @param {string|null|undefined} characterId
+ */
+export function orderByCharacter(entries, characterId) {
+  return [...entries].sort((a, b) => {
+    if (a.id === characterId) return -1;
+    if (b.id === characterId) return 1;
+    return String(a.name ?? "").localeCompare(String(b.name ?? ""));
+  });
+}
+
 export function flagOn(value) {
   if (value === true || value === 1) return true;
   if (typeof value === "string") {
@@ -341,6 +368,7 @@ export function projectState(state, supplyTotal = 0) {
       id: request.id,
       delveId: request.delveId ?? null,
       requested: request.requested,
+      holders: Math.max(0, nonNegativeInt(request.holders)),
       status: request.status,
       claims: request.claims.map((claim) => ({
         actorId: claim.actorId,

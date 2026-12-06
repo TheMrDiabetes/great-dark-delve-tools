@@ -4,13 +4,14 @@
  */
 
 import { performMove } from "../actions.mjs";
-import { createDelve, readBlight, resizeDepth, toggleZoneFlag } from "../model.mjs";
+import { createDelve, fairRemainingShare, readBlight, resizeDepth, toggleZoneFlag } from "../model.mjs";
 import { getState, saveState } from "../state.mjs";
 import { closeRequest, openRequest, submitClaim } from "../supply.mjs";
 import {
   crewActors,
   crewExplorers,
   explorerActors,
+  explorerSupply,
   readCrewSupply,
   readHope,
   resolveCrew,
@@ -182,7 +183,18 @@ export class GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
           claim,
         )),
       } : null,
-      recordActors: explorers.map((actor) => ({ id: actor.id, name: actor.name })),
+      recordActors: explorers.map((actor) => ({
+        id: actor.id,
+        name: actor.name,
+        suggested: request?.status === "open"
+          ? fairRemainingShare({
+            requested: request.requested,
+            groupSpent,
+            holders: request.holders || explorers.length,
+            held: explorerSupply(actor),
+          })
+          : 0,
+      })),
     };
   }
 

@@ -3,11 +3,11 @@
  * deducts official Supply items and publishes the running tally.
  */
 
-import { SOCKET } from "./constants.mjs";
+import { MODULE_ID, SOCKET } from "./constants.mjs";
 import { postSupplyClaim, postSupplyClose, postSupplyOpen } from "./chat.mjs";
 import { applyClaim } from "./model.mjs";
 import { getState, saveState } from "./state.mjs";
-import { adjustSupply, crewExplorers, describeSupplyItem, explorerActors, resolveCrew, supplyItem } from "./system.mjs";
+import { adjustSupply, crewExplorers, describeSupplyItem, explorerActors, resolveCrew, supplyItem, userOwnsActor } from "./system.mjs";
 import { notify } from "./ui.mjs";
 
 let queue = Promise.resolve();
@@ -31,6 +31,12 @@ export function processClaim(payload) {
  * @param {object} payload
  */
 export function submitClaim(payload) {
+  const offered = Number(payload.offered);
+  if (!Number.isFinite(offered) || offered <= 0) {
+    console.warn(`${MODULE_ID} | claim not sent; amount must be above zero`, payload.offered);
+    notify("warn", "GDDT.Supply.NeedPositive");
+    return Promise.resolve();
+  }
   const body = {
     action: "claim",
     requestId: payload.requestId ?? null,
@@ -51,26 +57,33 @@ export function submitClaim(payload) {
  * @param {string|null} delveId
  */
 export async function openRequest(amount, delveId) {
-  if (!game.user.isGM) return;
+  if (!game.user.isGM) {
+    console.warn(`${MODULE_ID} | requestSupply ignored; ${game.user.name} is not a GM`);
+    return;
+  }
   const state = getState();
   if (state.supplyRequest?.status === "open") {
+    console.warn(`${MODULE_ID} | requestSupply ignored; a request is already open`);
     notify("warn", "GDDT.Warn.RequestOpen");
     return;
   }
   const requested = Math.floor(Number(amount));
   if (!Number.isFinite(requested) || requested <= 0) {
+    console.warn(`${MODULE_ID} | requestSupply ignored; amount must be above zero`, amount);
     notify("warn", "GDDT.Warn.NeedAmount");
     return;
   }
+  const targets = claimTargets(state);
   state.supplyRequest = {
     id: foundry.utils.randomID(),
     delveId,
     requested,
+    holders: targets.length,
     status: "open",
     claims: [],
   };
   await saveState(state);
-  await postSupplyOpen(state.supplyRequest, claimTargets(state));
+  await postSupplyOpen(state.supplyRequest, targets);
   game.socket.emit(SOCKET, { action: "supply-prompt", requestId: state.supplyRequest.id });
 }
 
@@ -104,18 +117,35 @@ export async function closeRequest() {
  * @param {object} payload
  */
 async function applyPayload(payload) {
-  if (!game.user.isGM) return;
+  if (!game.user.isGM) {
+    console.warn(`${MODULE_ID} | claim ignored on ${game.user.name}; only the GM writes the request`);
+    return;
+  }
+  const offered = Number(payload.offered);
+  if (!Number.isFinite(offered) || offered <= 0) {
+    console.warn(`${MODULE_ID} | claim ignored; amount must be above zero`, payload.offered);
+    notify("warn", "GDDT.Supply.NeedPositive");
+    return;
+  }
   const state = getState();
   const request = state.supplyRequest;
-  if (!request || request.status !== "open") return;
-  if (payload.requestId && payload.requestId !== request.id) return;
+  if (!request || request.status !== "open") {
+    console.warn(`${MODULE_ID} | claim ignored; no open request`);
+    return;
+  }
+  if (payload.requestId && payload.requestId !== request.id) {
+    console.warn(`${MODULE_ID} | claim ignored; it belongs to a closed request`, payload.requestId);
+    return;
+  }
 
   const actor = game.actors.get(payload.actorId);
   if (!actor || actor.type !== "explorer") {
+    console.warn(`${MODULE_ID} | claim ignored; explorer is missing`, payload.actorId);
     notify("warn", "GDDT.Warn.NoActor");
     return;
   }
   if (!payload.manual && !playerMaySpend(actor, payload.userId)) {
+    console.warn(`${MODULE_ID} | claim rejected; ${payload.userId} does not own ${actor.name}`);
     notify("warn", "GDDT.Warn.ClaimRejected", { name: actor.name });
     return;
   }
@@ -163,12 +193,13 @@ async function applyPayload(payload) {
  */
 function playerMaySpend(actor, userId) {
   const user = game.users.get(userId);
-  if (!user || user.isGM) return false;
-  if (user.character?.id === actor.id) return true;
-  try {
-    return actor.testUserPermission(user, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER);
-  } catch (error) {
-    console.error(error);
+  if (!user) {
+    console.warn(`${MODULE_ID} | claim has an unknown user`, userId);
     return false;
   }
+  if (user.isGM) {
+    console.warn(`${MODULE_ID} | non-manual claim from GM ${user.name} was ignored`);
+    return false;
+  }
+  return userOwnsActor(actor, user);
 }

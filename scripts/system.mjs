@@ -22,7 +22,7 @@
  */
 
 import { BLIGHT_AUTOMATION, SYSTEM_ID } from "./constants.mjs";
-import { planSupplyChange } from "./model.mjs";
+import { orderByCharacter, planSupplyChange } from "./model.mjs";
 import { notify } from "./ui.mjs";
 
 /**
@@ -159,20 +159,32 @@ export function readHope(actor) {
 }
 
 /**
- * Explorers this user is allowed to spend for.
+ * True when this user may change the actor. `isOwner` is the current user's
+ * ownership, including a default of Owner for all players. For any other
+ * user, fall back to testUserPermission and the ownership map.
+ * @param {Actor|null|undefined} actor
  * @param {User} [user]
- * @returns {Actor[]}
+ * @returns {boolean}
  */
+export function userOwnsActor(actor, user = game.user) {
+  if (!actor || !user) return false;
+  if (user.isGM) return true;
+  if (user.id === game.user?.id && actor.isOwner === true) return true;
+  const owner = CONST.DOCUMENT_OWNERSHIP_LEVELS?.OWNER ?? 3;
+  try {
+    if (actor.testUserPermission?.(user, owner)) return true;
+  } catch (error) {
+    console.warn("great-dark-delve-tools | ownership check failed", error);
+  }
+  const ownership = actor.ownership ?? {};
+  const specific = ownership[user.id];
+  const level = specific ?? ownership.default ?? 0;
+  return level >= owner;
+}
+
 export function explorersForUser(user = game.user) {
-  return explorerActors().filter((actor) => {
-    if (user.character?.id === actor.id) return true;
-    try {
-      return actor.testUserPermission(user, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER);
-    } catch (error) {
-      console.error(error);
-      return false;
-    }
-  });
+  const owned = explorerActors().filter((actor) => userOwnsActor(actor, user));
+  return orderByCharacter(owned, user.character?.id ?? null);
 }
 
 /**
@@ -183,14 +195,7 @@ export function explorersForUser(user = game.user) {
  */
 export function controllingPlayer(actor) {
   const players = game.users.filter((user) => user.active && !user.isGM);
-  const owner = players.find((user) => {
-    try {
-      return actor.testUserPermission(user, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER);
-    } catch (error) {
-      console.error(error);
-      return false;
-    }
-  });
+  const owner = players.find((user) => userOwnsActor(actor, user));
   if (owner) return owner;
   return players.find((user) => user.character?.id === actor.id) ?? null;
 }

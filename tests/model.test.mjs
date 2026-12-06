@@ -4,8 +4,10 @@ import {
   applyClaim,
   arrivalPhrase,
   createDelve,
+  fairRemainingShare,
   flagOn,
   moveDelve,
+  orderByCharacter,
   normalizeState,
   planSupplyChange,
   projectDelve,
@@ -61,6 +63,20 @@ test("a zone flag toggle does not change the other zones", () => {
   assert.equal(flagOn("off"), false);
   assert.equal(flagOn(false), false);
   assert.equal(flagOn("on"), true);
+});
+
+test("a fair supply share is an even slice capped by what they hold", () => {
+  assert.equal(fairRemainingShare({ requested: 2, groupSpent: 0, holders: 2, held: 3 }), 1);
+  assert.equal(fairRemainingShare({ requested: 5, groupSpent: 0, holders: 2, held: 1 }), 1);
+  assert.equal(fairRemainingShare({ requested: 2, groupSpent: 2, holders: 2, held: 4 }), 0);
+});
+
+test("the assigned character is listed before other owned explorers", () => {
+  const ordered = orderByCharacter([
+    { id: "b", name: "Explorer B" },
+    { id: "a", name: "Explorer A" },
+  ], "b");
+  assert.deepEqual(ordered.map((entry) => entry.id), ["b", "a"]);
 });
 
 test("retreat is described as going back, not onward", () => {

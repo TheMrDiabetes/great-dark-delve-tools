@@ -107,9 +107,9 @@
           <input type="number" name="zoneBlight-{{index}}" min="0" value="{{blight}}" />
         </label>
         <div class="gddt-checks">
-          <button type="button" data-action="toggleZone" data-index="{{index}}" data-flag="explored" class="{{#if isExplored}}is-on{{/if}}">{{localize "GDDT.GM.Explored"}}</button>
-          <button type="button" data-action="toggleZone" data-index="{{index}}" data-flag="revealed" class="{{#if isRevealed}}is-on{{/if}}">{{localize "GDDT.GM.Revealed"}}</button>
-          <button type="button" data-action="toggleZone" data-index="{{index}}" data-flag="blightRevealed" class="{{#if isBlightRevealed}}is-on{{/if}}">{{localize "GDDT.GM.BlightRevealed"}}</button>
+          <button type="button" class="gddt-toggle {{#if isExplored}}is-on{{/if}}" data-action="toggleZone" data-index="{{index}}" data-flag="explored" aria-pressed="{{#if isExplored}}true{{else}}false{{/if}}"><span aria-hidden="true">{{#if isExplored}}●{{else}}○{{/if}}</span> {{localize "GDDT.GM.Explored"}} <span class="gddt-toggle-state">{{#if isExplored}}{{localize "GDDT.GM.On"}}{{else}}{{localize "GDDT.GM.Off"}}{{/if}}</span></button>
+          <button type="button" class="gddt-toggle {{#if isRevealed}}is-on{{/if}}" data-action="toggleZone" data-index="{{index}}" data-flag="revealed" aria-pressed="{{#if isRevealed}}true{{else}}false{{/if}}"><span aria-hidden="true">{{#if isRevealed}}●{{else}}○{{/if}}</span> {{localize "GDDT.GM.Revealed"}} <span class="gddt-toggle-state">{{#if isRevealed}}{{localize "GDDT.GM.On"}}{{else}}{{localize "GDDT.GM.Off"}}{{/if}}</span></button>
+          <button type="button" class="gddt-toggle {{#if isBlightRevealed}}is-on{{/if}}" data-action="toggleZone" data-index="{{index}}" data-flag="blightRevealed" aria-pressed="{{#if isBlightRevealed}}true{{else}}false{{/if}}"><span aria-hidden="true">{{#if isBlightRevealed}}●{{else}}○{{/if}}</span> {{localize "GDDT.GM.BlightRevealed"}} <span class="gddt-toggle-state">{{#if isBlightRevealed}}{{localize "GDDT.GM.On"}}{{else}}{{localize "GDDT.GM.Off"}}{{/if}}</span></button>
         </div>
       </li>
       {{/each}}
@@ -152,7 +152,7 @@
     <div class="gddt-actions">
       <label class="gddt-field">
         <span>{{name}}</span>
-        <input type="number" name="spend-{{id}}" min="0" step="1" value="0" />
+        <input type="number" name="spend-{{id}}" min="1" step="1" value="{{suggested}}" />
       </label>
       <button type="button" data-action="spendFor" data-actor-id="{{id}}">{{localize "GDDT.GM.SpendFor"}}</button>
     </div>

@@ -32,9 +32,15 @@ export function isResponsibleGm() {
  * @param {object} payload
  */
 async function route(payload) {
-  if (!payload || typeof payload !== "object") return;
+  if (!payload || typeof payload !== "object") {
+    console.warn("great-dark-delve-tools | ignored an empty socket message");
+    return;
+  }
   if (payload.action === "claim") {
-    if (!isResponsibleGm()) return;
+    if (!isResponsibleGm()) {
+      console.warn(`great-dark-delve-tools | ${game.user.name} ignored a supply claim; not the active GM`);
+      return;
+    }
     await processClaim({ ...payload, manual: false });
     return;
   }
@@ -46,5 +52,7 @@ async function route(payload) {
   if (payload.action === "blight-prompt") {
     if (payload.userId !== game.user.id) return;
     enqueuePrompt(() => promptLocal(payload.actorId, payload.blightLevel, payload.delveName));
+    return;
   }
+  console.warn("great-dark-delve-tools | unknown socket action", payload.action);
 }

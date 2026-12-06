@@ -31,7 +31,7 @@ The first time a GM opens the world with the module on, it creates a journal ent
 | --- | --- |
 | Foundry VTT | 14 (`minimum` and `verified` are both 14) |
 | System | `coriolis-tgd`, read against 2.1.1 |
-| Module | 0.1.0-beta.3 |
+| Module | 0.1.0-beta.4 |
 | License | MIT |
 
 The system itself is GPL-3. This module does not copy its files. It uses Foundry's document data and the roll dialog the system publishes for other modules.
@@ -85,7 +85,7 @@ api.getState();
 
 `startDelve`, `advance`, `retreat`, and `requestSupply` are for a GM. `advance` and `retreat` post the same chat card as the buttons. If the ground you enter has no blight level, the card says "Blight crossed: none". A GM's `getState()` is the saved delve. A player's `getState()` is only the revealed snapshot.
 
-Reload the world after installing a new beta so this hook is the new build. The version in Setup should read `0.1.0-beta.3`.
+Reload the world after installing a new beta so this hook is the new build. The version in Setup should read `0.1.0-beta.4`.
 
 `advance` posts a chat card. If the zone's blight is above zero, each explorer gets a whispered card with **Roll blight armor**. That button calls the official armor roll. A player who is online also gets one Yes/No dialog. The GM does not get that dialog. The GM can press the chat button for any explorer. If the roll cannot open, the reason is a `console.warn` from `great-dark-delve-tools`.
 
