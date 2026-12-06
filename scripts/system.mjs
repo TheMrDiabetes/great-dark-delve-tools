@@ -1,0 +1,374 @@
+/**
+ * Reads coriolis-tgd through documents and the API it publishes on
+ * `globalThis.coriolistgd`. Nothing from that package is imported or copied.
+ *
+ * Checked against hodpub/coriolis-tgd commit b63e28b (system 2.1.1):
+ * - Hope: system.derivedAttributes.hope.value / .max
+ *   (module/config/explorer.mjs, module/data/actors/actor-explorer.mjs)
+ * - Supply item: Actor#getSupplyItem(), flag coriolis-tgd.isSupply,
+ *   count at system.quantity and system.supplyCount
+ *   (module/documents/actor.mjs, module/data/actors/actor-explorer.mjs)
+ * - Crew total: system.recalculateSupplies() then system.totalSupply.
+ *   Roles are system.roles UUIDs
+ *   (module/data/actors/actor-crew.mjs, module/sheets/actor-crew-sheet.mjs)
+ * - Blight armor: automation type rollArmorBlight, which opens
+ *   coriolistgd.applications.cgdRollDialog
+ *   (module/data/automations/roll-armor-blight-automation.mjs,
+ *    module/applications/dialog/roller.mjs)
+ * - The system's own roll stores the heart loss on roll.options.blight
+ *   (module/helpers/rolls.mjs). The armor automation applies it. This
+ *   module applies that same stored number only when the armor has no
+ *   blight automation to call.
+ */
+
+import { BLIGHT_AUTOMATION, SYSTEM_ID } from "./constants.mjs";
+import { notify } from "./ui.mjs";
+
+/**
+ * @param {string|null|undefined} uuid
+ * @returns {Actor|null}
+ */
+export function actorFromUuid(uuid) {
+  if (!uuid || typeof uuid !== "string") return null;
+  try {
+    const parsed = foundry.utils.parseUuid?.(uuid);
+    if (parsed?.documentType === "Actor" && parsed.documentId) {
+      return game.actors.get(parsed.documentId) ?? null;
+    }
+  } catch (error) {
+    console.error(error);
+  }
+  const parts = uuid.split(".");
+  return game.actors.get(parts[parts.length - 1]) ?? null;
+}
+
+/**
+ * @returns {Actor[]}
+ */
+export function crewActors() {
+  return game.actors.filter((actor) => actor.type === "crew");
+}
+
+/**
+ * @returns {Actor[]}
+ */
+export function explorerActors() {
+  return game.actors.filter((actor) => actor.type === "explorer");
+}
+
+/**
+ * The crew the GM picked, or the only crew in the world.
+ * @param {{ crewId?: string|null }} state
+ * @returns {Actor|null}
+ */
+export function resolveCrew(state) {
+  const crews = crewActors();
+  const chosen = crews.find((actor) => actor.id === state?.crewId);
+  if (chosen) return chosen;
+  return crews.length === 1 ? crews[0] : null;
+}
+
+/**
+ * Explorers assigned on the official crew sheet.
+ * @param {Actor|null} crew
+ * @returns {Actor[]}
+ */
+export function crewExplorers(crew) {
+  const roles = crew?.system?.roles;
+  if (!roles) return [];
+  const found = [];
+  const seen = new Set();
+  for (const uuid of Object.values(roles)) {
+    const actor = actorFromUuid(uuid);
+    if (!actor || actor.type !== "explorer" || seen.has(actor.id)) continue;
+    seen.add(actor.id);
+    found.push(actor);
+  }
+  return found;
+}
+
+/**
+ * Official supply count for one explorer.
+ * @param {Actor} actor
+ * @returns {number}
+ */
+export function explorerSupply(actor) {
+  const derived = actor?.system?.supplyCount;
+  if (Number.isFinite(derived)) return derived;
+  const item = supplyItem(actor);
+  return Number(item?.system?.quantity) || 0;
+}
+
+/**
+ * @param {Actor|null} actor
+ * @returns {Item|null}
+ */
+export function supplyItem(actor) {
+  if (!actor) return null;
+  if (typeof actor.getSupplyItem === "function") {
+    const official = actor.getSupplyItem();
+    if (official) return official;
+  }
+  return actor.items?.find((item) => item.getFlag?.(SYSTEM_ID, "isSupply")) ?? null;
+}
+
+/**
+ * Live crew supply, using the system's own recalculation when it exists.
+ * @param {Actor|null} crew
+ * @returns {{ total: number, members: {id: string, name: string, supply: number}[] }}
+ */
+export function readCrewSupply(crew) {
+  const members = crewExplorers(crew).map((actor) => ({
+    id: actor.id,
+    name: actor.name,
+    supply: explorerSupply(actor),
+  }));
+  let total = members.reduce((sum, member) => sum + member.supply, 0);
+  if (crew && typeof crew.system?.recalculateSupplies === "function") {
+    try {
+      crew.system.recalculateSupplies();
+      const official = crew.system.totalSupply;
+      if (Number.isFinite(official)) total = official;
+    } catch (error) {
+      console.error(`${SYSTEM_ID} supply total could not be read`, error);
+    }
+  }
+  return { total, members };
+}
+
+/**
+ * @param {{ crewId?: string|null }} state
+ * @returns {number}
+ */
+export function crewSupplyTotal(state) {
+  return readCrewSupply(resolveCrew(state)).total;
+}
+
+/**
+ * @param {Actor|null} actor
+ * @returns {{value: number, max: number}|null}
+ */
+export function readHope(actor) {
+  const hope = actor?.system?.derivedAttributes?.hope;
+  if (!hope) return null;
+  return {
+    value: Number(hope.value) || 0,
+    max: Number(hope.max) || 0,
+  };
+}
+
+/**
+ * Explorers this user is allowed to spend for.
+ * @param {User} [user]
+ * @returns {Actor[]}
+ */
+export function explorersForUser(user = game.user) {
+  return explorerActors().filter((actor) => {
+    if (user.character?.id === actor.id) return true;
+    try {
+      return actor.testUserPermission(user, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER);
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+  });
+}
+
+/**
+ * Connected player who should see this character's prompt.
+ * Offline characters stay with the GM who started the move.
+ * @param {Actor} actor
+ * @returns {User|null}
+ */
+export function controllingPlayer(actor) {
+  const players = game.users.filter((user) => user.active && !user.isGM);
+  const owner = players.find((user) => {
+    try {
+      return actor.testUserPermission(user, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER);
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+  });
+  if (owner) return owner;
+  return players.find((user) => user.character?.id === actor.id) ?? null;
+}
+
+/**
+ * Remove `delta` from the official Supply item. A negative delta refunds.
+ * @param {Actor} actor
+ * @param {number} delta
+ * @returns {Promise<{ok: boolean, quantity: number, reason?: string}>}
+ */
+export async function adjustSupply(actor, delta) {
+  const item = supplyItem(actor);
+  if (!item) return { ok: false, quantity: 0, reason: "no-item" };
+  const current = Number(item.system?.quantity) || 0;
+  const next = current - delta;
+  if (next < 0) return { ok: false, quantity: current, reason: "short" };
+  await item.update({ "system.quantity": next });
+  return { ok: true, quantity: next };
+}
+
+/**
+ * @param {Actor} actor
+ * @returns {Item|null}
+ */
+export function equippedArmor(actor) {
+  return actor?.items?.find((item) => item.type === "armor" && item.system?.equipped) ?? null;
+}
+
+/**
+ * Ask the official sheet to roll blight armor.
+ * Prefers the armor's rollArmorBlight automation, which also updates Heart.
+ * Without that automation, opens the published roll dialog and then applies
+ * the blight number the system's roll already stored.
+ *
+ * @param {Actor} actor
+ * @param {number} blightLevel
+ * @returns {Promise<{ok: boolean, via?: string, reason?: string}>}
+ */
+export async function rollBlightArmor(actor, blightLevel) {
+  const level = Math.max(0, Math.floor(Number(blightLevel) || 0));
+  const armor = equippedArmor(actor);
+  if (!armor) {
+    notify("warn", "GDDT.Blight.NoArmor", { name: actor.name });
+    return { ok: false, reason: "no-armor" };
+  }
+  const protection = Number(armor.system?.blightProtection) || 0;
+  if (protection <= 0) {
+    notify("warn", "GDDT.Blight.NoProtection", { name: actor.name });
+    return { ok: false, reason: "no-protection" };
+  }
+  if (typeof armor.system?.canRunAutomation === "function") {
+    const failure = armor.system.canRunAutomation();
+    if (failure) {
+      const message = failure.message || game.i18n.format("GDDT.Blight.CannotRoll", { name: actor.name });
+      ui.notifications.error(message);
+      return { ok: false, reason: "blocked" };
+    }
+  }
+
+  const automation = findBlightAutomation(armor);
+  const cancelPrefill = armBlightPrefill(level);
+  if (typeof automation?.execute === "function") {
+    await automation.execute();
+    return { ok: true, via: "automation" };
+  }
+
+  const RollDialog = globalThis.coriolistgd?.applications?.cgdRollDialog;
+  if (!RollDialog) {
+    cancelPrefill();
+    notify("error", "GDDT.Blight.NoDialog", { name: actor.name });
+    return { ok: false, reason: "no-dialog" };
+  }
+  const helmet = Number(actor.system?.helmetBonus?.blightProtection) || 0;
+  const dialog = new RollDialog({
+    actor,
+    item: {
+      name: armor.name,
+      type: "armor",
+      system: {
+        rollType: "blightProtection",
+        bonus: protection + helmet,
+      },
+    },
+    hideAttribute: true,
+    maxPush: 0,
+  });
+  dialog.blightLevel = level;
+  const message = await dialog.wait();
+  if (message) await applyHeartFromSystemRoll(actor, message);
+  return { ok: Boolean(message), via: "dialog" };
+}
+
+/**
+ * @param {Item} armor
+ * @returns {object|null}
+ */
+function findBlightAutomation(armor) {
+  const automations = armor.system?.automations;
+  if (!automations) return null;
+  return Object.values(automations).find((entry) => entry?.type === BLIGHT_AUTOMATION) ?? null;
+}
+
+/**
+ * The blight dialog starts its level at 0 and does not take a starting
+ * value. After it renders, write the level the crew just crossed into the
+ * field the system already draws. Submitting that field is what stores
+ * roll.options.blightLevel inside the system.
+ * @param {number} level
+ */
+function armBlightPrefill(level) {
+  let done = false;
+  const apply = (app, root) => {
+    if (done) return false;
+    const input = root?.querySelector?.("input[name='blightLevel']");
+    if (!input) return false;
+    done = true;
+    if (app) app.blightLevel = level;
+    input.value = String(level);
+    observer.disconnect();
+    return true;
+  };
+
+  const onRender = (app, element) => {
+    if (done) return;
+    if (app && app.isBlightProtection === false) {
+      Hooks.once("rendercgdRollDialog", onRender);
+      return;
+    }
+    const root = element instanceof HTMLElement ? element : app?.element;
+    apply(app, root ?? app?.element);
+  };
+
+  const observer = new MutationObserver(() => {
+    const input = document.querySelector(".roll-application input[name='blightLevel']");
+    if (!input) return;
+    const app = findOpenBlightDialog();
+    apply(app, input.closest(".application") ?? app?.element);
+  });
+
+  Hooks.once("rendercgdRollDialog", onRender);
+  observer.observe(document.body, { childList: true, subtree: true });
+  const timer = setTimeout(() => observer.disconnect(), 5000);
+  return () => {
+    done = true;
+    Hooks.off("rendercgdRollDialog", onRender);
+    observer.disconnect();
+    clearTimeout(timer);
+  };
+}
+
+/**
+ * @returns {object|null}
+ */
+function findOpenBlightDialog() {
+  const instances = foundry.applications?.instances;
+  if (!instances) return null;
+  for (const app of instances.values()) {
+    if (app?.isBlightProtection) return app;
+  }
+  return null;
+}
+
+/**
+ * Heart loss for the fallback dialog. The number is roll.options.blight,
+ * which helpers/rolls.mjs already set to blight level minus successes.
+ * The armor automation does this itself, so this runs only on the fallback.
+ * @param {Actor} actor
+ * @param {ChatMessage} message
+ */
+async function applyHeartFromSystemRoll(actor, message) {
+  const damage = Number(message?.rolls?.[0]?.options?.blight) || 0;
+  const heart = actor.system?.derivedAttributes?.heart;
+  if (damage <= 0 || !heart) return;
+  try {
+    await actor.update({
+      "system.derivedAttributes.heart.value": Math.max(0, (Number(heart.value) || 0) - damage),
+    });
+  } catch (error) {
+    console.error(error);
+    notify("error", "GDDT.Blight.HeartFailed", { name: actor.name });
+  }
+}

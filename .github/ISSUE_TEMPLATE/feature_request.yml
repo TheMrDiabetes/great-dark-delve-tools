@@ -1,0 +1,24 @@
+name: Feature request
+description: An idea for a later version of Great Dark Delve Tools.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is missing at the table?
+      description: Describe the moment in play that the module does not help with.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like it to do?
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Anything else
+      description: Book text, official tables, and art cannot be added. Character building, XP, crew points, factions, artifacts, lighting, and Year Zero combat are out of scope.
+    validations:
+      required: false
