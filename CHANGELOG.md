@@ -5,7 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] - Unreleased
+## [0.1.0-beta.2] - Unreleased
+
+### Fixed
+
+- The GM panel and the player window stay within the browser window, scroll, and their sections collapse.
+- Every advance or retreat posts a chat card. If the blight just crossed is 0 or was left blank, the card says so.
+- When blight is above 0, each affected player and the GM also get a whispered chat card with a Roll blight armor button, plus the dialog.
+
+### Added
+
+- `game.modules.get("great-dark-delve-tools").api` with `startDelve`, `advance`, `retreat`, `requestSupply`, and `getState` for console smoke tests.
+- Supply spends are checked against the live item's data-model fields and written to `system.quantity` on the automatic Supply equipment item, which is what the sheet's supply dots update.
+
+## [0.1.0-beta.1] - 2026-12-06
 
 ### Added
 

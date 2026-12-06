@@ -7,7 +7,7 @@ import { SOCKET } from "./constants.mjs";
 import { postSupplyClaim, postSupplyClose, postSupplyOpen } from "./chat.mjs";
 import { applyClaim } from "./model.mjs";
 import { getState, saveState } from "./state.mjs";
-import { adjustSupply, supplyItem } from "./system.mjs";
+import { adjustSupply, describeSupplyItem, supplyItem } from "./system.mjs";
 import { notify } from "./ui.mjs";
 
 let queue = Promise.resolve();
@@ -106,7 +106,9 @@ async function applyPayload(payload) {
   }
 
   const item = supplyItem(actor);
-  const available = item ? Number(item.system?.quantity) || 0 : 0;
+  const described = describeSupplyItem(item);
+  if (described && item) described.isSupply = true;
+  const available = described?.isSupply ? Math.max(0, Math.floor(Number(described.quantity) || 0)) : 0;
   const result = applyClaim({
     claims: request.claims,
     requested: request.requested,

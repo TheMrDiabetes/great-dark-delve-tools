@@ -7,8 +7,10 @@
  * Free League text or any file from the system package.
  */
 
+import { installApi } from "./api.mjs";
 import { GmPanel } from "./apps/gm-panel.mjs";
 import { PlayerView } from "./apps/player-view.mjs";
+import { registerChatRolls } from "./chat.mjs";
 import { JOURNAL_ROLE, MODULE_ID, SYSTEM_ID } from "./constants.mjs";
 import { refreshOpenViews } from "./refresh.mjs";
 import { registerSocket } from "./sockets.mjs";
@@ -39,6 +41,8 @@ Hooks.once("init", () => {
 Hooks.once("ready", async () => {
   if (game.system.id !== SYSTEM_ID) notify("warn", "GDDT.Warn.SystemMissing");
   registerSocket();
+  registerChatRolls();
+  installApi();
   onPublicChange(refreshOpenViews);
   watchDocuments();
   if (!game.user.isGM) return;

@@ -1,23 +1,23 @@
 <section class="gddt-window">
   <p class="gddt-hint">{{localize "GDDT.Player.Intro"}}</p>
 
-  <section class="gddt-block">
-    <h2>{{localize "GDDT.Player.Supply"}}</h2>
+  <details class="gddt-block" open>
+    <summary>{{localize "GDDT.Player.Supply"}}</summary>
     <p class="gddt-total"><strong>{{supplyTotal}}</strong></p>
-  </section>
+  </details>
 
-  <section class="gddt-block">
-    <h2>{{localize "GDDT.Player.Hope"}}</h2>
+  <details class="gddt-block" open>
+    <summary>{{localize "GDDT.Player.Hope"}}</summary>
     {{#if hasCharacter}}
     <p class="{{#if hopeEmpty}}gddt-warn{{/if}}">{{hopeLine}}</p>
     {{else}}
     <p class="gddt-hint">{{localize "GDDT.Player.NoCharacter"}}</p>
     {{/if}}
-  </section>
+  </details>
 
   {{#if delve}}
-  <section class="gddt-block">
-    <h2>{{delve.name}}</h2>
+  <details class="gddt-block" open>
+    <summary>{{delve.name}}</summary>
     {{#if delve.classLine}}<p>{{delve.classLine}}</p>{{/if}}
     <h3>{{localize "GDDT.Player.Path"}}</h3>
     <ol class="gddt-track">
@@ -30,14 +30,14 @@
       </li>
       {{/each}}
     </ol>
-  </section>
+  </details>
   {{else}}
   <p class="gddt-hint">{{localize "GDDT.Player.NoDelve"}}</p>
   {{/if}}
 
   {{#if requestOpen}}
-  <section class="gddt-block">
-    <h2>{{localize "GDDT.Player.Request"}}</h2>
+  <details class="gddt-block" open>
+    <summary>{{localize "GDDT.Player.Request"}}</summary>
     <p>{{localize "GDDT.Supply.Requested"}} <strong>{{requested}}</strong></p>
     <p>{{localize "GDDT.Supply.Spent"}} <strong>{{groupSpent}}</strong></p>
     <p class="{{#if groupShortfall}}gddt-warn{{/if}}">{{localize "GDDT.Supply.StillShort"}} <strong>{{groupShortfall}}</strong></p>
@@ -46,6 +46,6 @@
       <button type="button" data-action="offer">{{localize "GDDT.Player.Offer"}}</button>
     </div>
     {{/if}}
-  </section>
+  </details>
   {{/if}}
 </section>

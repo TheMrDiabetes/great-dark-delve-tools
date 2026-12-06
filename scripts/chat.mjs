@@ -4,22 +4,15 @@
  */
 
 import { MODULE_ID } from "./constants.mjs";
+import { escapeHtml, notifyText } from "./ui.mjs";
+import { rollBlightArmor } from "./system.mjs";
 
 /**
- * @param {{ title: string, lines: string[], kind: string, delveId?: string|null }} card
+ * @param {{ title: string, lines: string[], kind: string, delveId?: string|null, extra?: string, whisper?: string[] }} card
  */
 export async function postCard(card) {
-  const render = foundry.applications.handlebars?.renderTemplate;
-  if (!render) {
-    console.error(`${MODULE_ID} | renderTemplate is not available`);
-    return;
-  }
-  const content = await render(`modules/${MODULE_ID}/templates/chat-card.hbs`, {
-    title: card.title,
-    lines: card.lines.filter(Boolean),
-    kind: card.kind,
-  });
-  await ChatMessage.create({
+  const content = cardHtml(card);
+  const data = {
     content,
     speaker: { alias: card.title },
     flags: {
@@ -28,7 +21,26 @@ export async function postCard(card) {
         delveId: card.delveId ?? null,
       },
     },
-  });
+  };
+  if (card.whisper?.length) data.whisper = card.whisper;
+  try {
+    return await ChatMessage.create(data);
+  } catch (error) {
+    console.error(`${MODULE_ID} | chat card failed`, error);
+    notifyText("warn", card.lines.filter(Boolean).join(" "));
+    return null;
+  }
+}
+
+/**
+ * HTML built here so a missing template loader cannot skip the card.
+ * @param {{ title: string, lines: string[], kind: string, extra?: string }} card
+ * @returns {string}
+ */
+function cardHtml(card) {
+  const lines = card.lines.filter(Boolean).map((line) => `<li>${escapeHtml(line)}</li>`).join("");
+  const extra = card.extra ?? "";
+  return `<section class="gddt-card gddt-card--${escapeHtml(card.kind)}"><h4>${escapeHtml(card.title)}</h4>${lines ? `<ul>${lines}</ul>` : ""}${extra}</section>`;
 }
 
 /**
@@ -44,22 +56,57 @@ export async function postMove(delveName, result) {
   lines.push(label
     ? game.i18n.format("GDDT.Chat.NowAt", { label })
     : game.i18n.localize("GDDT.Chat.NowAtUnnamed"));
-  if (!(result.blight > 0)) {
+  if (result.blight > 0) {
+    lines.push(game.i18n.format("GDDT.Chat.BlightCrossed", { level: result.blight }));
+  } else {
     lines.push(game.i18n.localize(result.blightMissing ? "GDDT.Chat.BlightMissing" : "GDDT.Chat.NoBlight"));
   }
   await postCard({ title, lines, kind: "move", delveId: result.delve.id });
+  notifyText("info", lines.join(" "));
+}
 
-  if (result.blight > 0) {
-    await postCard({
-      title: game.i18n.localize("GDDT.Chat.BlightTitle"),
-      lines: [
-        game.i18n.format("GDDT.Chat.BlightCrossed", { level: result.blight }),
-        game.i18n.localize("GDDT.Chat.BlightAsked"),
-      ],
-      kind: "blight",
-      delveId: result.delve.id,
-    });
-  }
+/**
+ * A whispered card with a roll button, so the prompt is visible even when
+ * a dialog is buried under the panel. Recipients are the character's
+ * player and every GM.
+ * @param {{ actorId: string, actorName: string, level: number, delveId?: string|null, whisper: string[] }} prompt
+ */
+export async function postBlightPrompt(prompt) {
+  const button = `<p><a class="button" data-action="gddt-roll-blight" data-actor-id="${escapeHtml(prompt.actorId)}" data-level="${Number(prompt.level)}">${escapeHtml(game.i18n.localize("GDDT.Chat.RollBlight"))}</a></p>`;
+  return postCard({
+    title: game.i18n.localize("GDDT.Chat.BlightTitle"),
+    lines: [
+      game.i18n.format("GDDT.Chat.BlightFor", { name: prompt.actorName, level: prompt.level }),
+    ],
+    kind: "blight",
+    delveId: prompt.delveId ?? null,
+    extra: button,
+    whisper: prompt.whisper,
+  });
+}
+
+/**
+ * Clicks on blight cards. Registered once, for both chat render hooks.
+ */
+export function registerChatRolls() {
+  const onRender = (_message, html) => {
+    const root = html instanceof HTMLElement ? html : html?.[0];
+    if (!root?.querySelectorAll) return;
+    for (const button of root.querySelectorAll("[data-action='gddt-roll-blight']")) {
+      button.addEventListener("click", async (event) => {
+        event.preventDefault();
+        const actor = game.actors.get(button.dataset.actorId);
+        if (!actor) return;
+        const allowed = game.user.isGM
+          || game.user.character?.id === actor.id
+          || actor.testUserPermission?.(game.user, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER);
+        if (!allowed) return;
+        await rollBlightArmor(actor, Number(button.dataset.level));
+      });
+    }
+  };
+  Hooks.on("renderChatMessageHTML", onRender);
+  Hooks.on("renderChatMessage", onRender);
 }
 
 /**

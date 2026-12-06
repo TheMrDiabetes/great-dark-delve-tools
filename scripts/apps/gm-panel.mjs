@@ -3,9 +3,8 @@
  * window's hidden zones; saveState publishes a stripped copy for them.
  */
 
-import { promptParty } from "../blight.mjs";
-import { postMove } from "../chat.mjs";
-import { createDelve, moveDelve, readBlight, resizeDepth } from "../model.mjs";
+import { performMove } from "../actions.mjs";
+import { createDelve, readBlight, resizeDepth } from "../model.mjs";
 import { getState, saveState } from "../state.mjs";
 import { closeRequest, openRequest, submitClaim } from "../supply.mjs";
 import {
@@ -16,7 +15,7 @@ import {
   readHope,
   resolveCrew,
 } from "../system.mjs";
-import { editingText, notify, textBlock } from "../ui.mjs";
+import { clampWindow, editingText, notify, textBlock } from "../ui.mjs";
 
 const { ApplicationV2, DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -72,6 +71,12 @@ export class GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
   constructor(options = {}) {
     super(options);
     this.options.window.title = game.i18n.localize("GDDT.GM.Title");
+  }
+
+  /** @override */
+  _onRender(context, options) {
+    super._onRender?.(context, options);
+    clampWindow(this);
   }
 
   /**
@@ -274,22 +279,8 @@ export class GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {number} direction
    */
   async move(direction) {
-    const state = await persistForm(this);
-    const delve = state.delves[state.activeDelveId];
-    if (!delve) {
-      notify("warn", "GDDT.Warn.NoDelve");
-      return;
-    }
-    const result = moveDelve(delve, direction);
-    if (!result.ok) {
-      notify("warn", "GDDT.Warn.Edge");
-      return;
-    }
-    state.delves[delve.id] = result.delve;
-    await saveState(state);
-    await postMove(result.delve.name, result);
-    if (result.blight > 0) promptParty(result.delve, result.blight);
-    else if (result.blightMissing) notify("warn", "GDDT.Warn.BlightMissing");
+    await persistForm(this);
+    await performMove(direction);
     await this.render();
   }
 

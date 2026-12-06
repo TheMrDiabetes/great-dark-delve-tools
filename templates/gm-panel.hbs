@@ -1,8 +1,8 @@
 <section class="gddt-window">
   <p class="gddt-hint">{{localize "GDDT.GM.Intro"}}</p>
 
-  <section class="gddt-block">
-    <h2>{{localize "GDDT.GM.Crew"}}</h2>
+  <details class="gddt-block" open>
+    <summary>{{localize "GDDT.GM.Crew"}}</summary>
     <label class="gddt-field">
       <span>{{localize "GDDT.GM.CrewPick"}}</span>
       <select name="crewId">
@@ -34,10 +34,10 @@
     {{else}}
     <p class="gddt-hint">{{localize "GDDT.GM.HopeEmpty"}}</p>
     {{/if}}
-  </section>
+  </details>
 
-  <section class="gddt-block">
-    <h2>{{localize "GDDT.GM.Delves"}}</h2>
+  <details class="gddt-block" open>
+    <summary>{{localize "GDDT.GM.Delves"}}</summary>
     <label class="gddt-field">
       <span>{{localize "GDDT.GM.Load"}}</span>
       <select name="activeDelveId">
@@ -67,10 +67,11 @@
     <div class="gddt-actions">
       <button type="button" data-action="create">{{localize "GDDT.GM.Create"}}</button>
     </div>
-  </section>
+  </details>
 
   {{#if delve}}
-  <section class="gddt-block">
+  <details class="gddt-block" open>
+    <summary>{{delve.name}}</summary>
     <div class="gddt-grid">
       <label class="gddt-field">
         <span>{{localize "GDDT.GM.Name"}}</span>
@@ -113,10 +114,10 @@
       </li>
       {{/each}}
     </ol>
-  </section>
+  </details>
 
-  <section class="gddt-block">
-    <h2>{{localize "GDDT.GM.Party"}}</h2>
+  <details class="gddt-block" open>
+    <summary>{{localize "GDDT.GM.Party"}}</summary>
     <p class="gddt-hint">{{localize "GDDT.GM.PartyHint"}}</p>
     <div class="gddt-actions">
       <button type="button" data-action="useCrew">{{localize "GDDT.GM.UseCrew"}}</button>
@@ -130,11 +131,11 @@
       {{/each}}
     </ul>
     {{/if}}
-  </section>
+  </details>
   {{/if}}
 
-  <section class="gddt-block">
-    <h2>{{localize "GDDT.GM.Request"}}</h2>
+  <details class="gddt-block" open>
+    <summary>{{localize "GDDT.GM.Request"}}</summary>
     <p class="gddt-hint">{{localize "GDDT.GM.RequestHint"}}</p>
     {{#if request}}
     <p class="gddt-total">{{localize "GDDT.Supply.Requested"}} <strong>{{request.requested}}</strong></p>
@@ -181,5 +182,5 @@
     <div class="gddt-actions">
       <button type="button" data-action="record">{{localize "GDDT.GM.Record"}}</button>
     </div>
-  </section>
+  </details>
 </section>

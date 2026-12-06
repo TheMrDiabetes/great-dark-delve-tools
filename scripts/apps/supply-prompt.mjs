@@ -6,7 +6,7 @@
 import { getPublic } from "../state.mjs";
 import { submitClaim } from "../supply.mjs";
 import { explorerSupply, explorersForUser } from "../system.mjs";
-import { notify } from "../ui.mjs";
+import { clampWindow, notify } from "../ui.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -135,6 +135,7 @@ export class SupplyPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   _onRender(context, options) {
     super._onRender(context, options);
+    clampWindow(this);
     const select = this.element.querySelector("[name='actorId']");
     select?.addEventListener("change", () => {
       this.actorId = select.value;

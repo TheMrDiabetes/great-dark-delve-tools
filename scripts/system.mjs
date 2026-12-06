@@ -22,6 +22,7 @@
  */
 
 import { BLIGHT_AUTOMATION, SYSTEM_ID } from "./constants.mjs";
+import { planSupplyChange } from "./model.mjs";
 import { notify } from "./ui.mjs";
 
 /**
@@ -195,19 +196,50 @@ export function controllingPlayer(actor) {
 }
 
 /**
- * Remove `delta` from the official Supply item. A negative delta refunds.
+ * Plain description of the live Supply equipment item.
+ * The sheet's dot track is not its own field: setSupply writes
+ * `system.quantity` on the flagged equipment item, and supplyCount is
+ * derived from that. Field names come from the item's data-model schema
+ * when Foundry exposes it.
+ * @param {Item|null} item
+ * @returns {{ isSupply: boolean, type: string|null, quantity: unknown, fields: string[] }|null}
+ */
+export function describeSupplyItem(item) {
+  if (!item) return null;
+  const system = item.system ?? {};
+  const schemaFields = system.schema?.fields;
+  const fields = [];
+  if (schemaFields && typeof schemaFields === "object") fields.push(...Object.keys(schemaFields));
+  if (system.quantity !== undefined && !fields.includes("quantity")) fields.push("quantity");
+  const flagged = typeof item.getFlag === "function"
+    ? Boolean(item.getFlag(SYSTEM_ID, "isSupply"))
+    : Boolean(item.flags?.[SYSTEM_ID]?.isSupply);
+  return {
+    isSupply: flagged,
+    type: item.type ?? null,
+    quantity: system.quantity,
+    fields,
+  };
+}
+
+/**
+ * Remove `delta` from the official Supply equipment item. A negative delta refunds.
  * @param {Actor} actor
  * @param {number} delta
- * @returns {Promise<{ok: boolean, quantity: number, reason?: string}>}
+ * @returns {Promise<{ok: boolean, quantity: number, path?: string|null, reason?: string}>}
  */
 export async function adjustSupply(actor, delta) {
   const item = supplyItem(actor);
   if (!item) return { ok: false, quantity: 0, reason: "no-item" };
-  const current = Number(item.system?.quantity) || 0;
-  const next = current - delta;
-  if (next < 0) return { ok: false, quantity: current, reason: "short" };
-  await item.update({ "system.quantity": next });
-  return { ok: true, quantity: next };
+  const described = describeSupplyItem(item) ?? { isSupply: false, quantity: undefined, fields: [] };
+  described.isSupply = true;
+  const plan = planSupplyChange(described, delta);
+  if (!plan.ok) {
+    if (plan.reason === "no-field") notify("warn", "GDDT.Supply.NoField", { name: actor.name });
+    return { ok: false, quantity: plan.quantity, path: plan.path, reason: plan.reason };
+  }
+  await item.update(plan.update);
+  return { ok: true, quantity: plan.quantity, path: plan.path };
 }
 
 /**

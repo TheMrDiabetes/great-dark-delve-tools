@@ -1,6 +1,21 @@
 /* Great Dark Delve Tools. Colors come from Foundry's own theme variables. */
 
+.application.gddt {
+  display: flex;
+  flex-direction: column;
+  height: min(700px, 80vh);
+  max-height: min(700px, 80vh);
+}
+
+.application.gddt .window-header {
+  flex: 0 0 auto;
+}
+
 .gddt .window-content {
+  overflow-x: hidden;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 0;
 }
 
@@ -12,11 +27,25 @@
 }
 
 .gddt-block {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
   padding-top: 0.65rem;
   border-top: 1px solid var(--color-border-light-2, rgba(0, 0, 0, 0.15));
+}
+
+.gddt-block > :not(summary) {
+  margin-top: 0.45rem;
+}
+
+.gddt-block > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.gddt-block > summary::before {
+  content: "▾ ";
+}
+
+.gddt-block:not([open]) > summary::before {
+  content: "▸ ";
 }
 
 .gddt-window > .gddt-block:first-of-type,
@@ -125,4 +154,9 @@
 .chat-message .gddt-card ul {
   margin: 0.25rem 0 0;
   padding-left: 1.1rem;
+}
+
+.chat-message .gddt-card .button {
+  display: inline-block;
+  margin-top: 0.35rem;
 }

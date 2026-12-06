@@ -6,6 +6,7 @@
 
 import { getPublic } from "../state.mjs";
 import { explorersForUser, readHope } from "../system.mjs";
+import { clampWindow } from "../ui.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -35,6 +36,12 @@ export class PlayerView extends HandlebarsApplicationMixin(ApplicationV2) {
   constructor(options = {}) {
     super(options);
     this.options.window.title = game.i18n.localize("GDDT.Player.Title");
+  }
+
+  /** @override */
+  _onRender(context, options) {
+    super._onRender?.(context, options);
+    clampWindow(this);
   }
 
   /**

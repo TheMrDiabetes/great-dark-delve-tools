@@ -31,7 +31,7 @@ The first time a GM opens the world with the module on, it creates a journal ent
 | --- | --- |
 | Foundry VTT | 14 (`minimum` and `verified` are both 14) |
 | System | `coriolis-tgd`, read against 2.1.1 |
-| Module | 0.1.0 |
+| Module | 0.1.0-beta.2 |
 | License | MIT |
 
 The system itself is GPL-3. This module does not copy its files. It uses Foundry's document data and the roll dialog the system publishes for other modules.
@@ -69,6 +69,23 @@ It is not a character builder. It does not track XP, debriefs, crew-point spendi
 
 - **0.2.0** — a delve scene generator, so a saved delve can lay out a scene for the table.
 - Later versions can add GM notes on a zone. They will stay notes you write, not text from the books.
+
+## For testers
+
+The module exposes a small console hook after the world is ready. Open the browser console with F12 and paste:
+
+```javascript
+const api = game.modules.get("great-dark-delve-tools").api;
+await api.startDelve({ name: "Smoke test", depth: 3 });
+await api.advance();
+await api.retreat();
+await api.requestSupply(4);
+api.getState();
+```
+
+`startDelve`, `advance`, `retreat`, and `requestSupply` are for a GM. `advance` and `retreat` post the same chat card as the buttons. If the ground you enter has no blight level, the card says "Blight crossed: none". A GM's `getState()` is the saved delve. A player's `getState()` is only the revealed snapshot.
+
+Reload the world after installing a new beta so this hook is the new build. The version in Setup should read `0.1.0-beta.2`.
 
 ## Development
 

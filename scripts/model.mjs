@@ -348,6 +348,43 @@ export function applyClaim(input) {
 }
 
 /**
+ * Where a supply spend is stored.
+ *
+ * coriolis-tgd has no Supply item type. Each explorer owns an equipment
+ * item flagged as supply, and the sheet's dot track writes that item's
+ * quantity. `supplyCount` on the actor is derived from it, so writing the
+ * derived value would be overwritten on the next refresh. This accepts a
+ * plain description of the live item (its flag and its real fields) and
+ * returns the update path only when that model actually has quantity.
+ *
+ * @param {{ isSupply?: boolean, quantity?: unknown, fields?: string[] }|null|undefined} item
+ * @returns {"system.quantity"|null}
+ */
+export function supplyQuantityPath(item) {
+  if (!item?.isSupply) return null;
+  const fields = Array.isArray(item.fields) ? item.fields : [];
+  const hasField = fields.includes("quantity");
+  const hasValue = item.quantity !== undefined && item.quantity !== null && Number.isFinite(Number(item.quantity));
+  if (!hasField && !hasValue) return null;
+  return "system.quantity";
+}
+
+/**
+ * @param {{ isSupply?: boolean, quantity?: unknown, fields?: string[] }|null|undefined} item
+ * @param {number} delta Positive spends, negative refunds.
+ * @returns {{ ok: true, path: "system.quantity", quantity: number, update: { "system.quantity": number } }|{ ok: false, reason: string, quantity: number, path: string|null }}
+ */
+export function planSupplyChange(item, delta) {
+  const path = supplyQuantityPath(item);
+  const current = Math.max(0, Math.floor(Number(item?.quantity) || 0));
+  if (!path) return { ok: false, reason: "no-field", quantity: current, path: null };
+  const change = Math.trunc(Number(delta) || 0);
+  const next = current - change;
+  if (next < 0) return { ok: false, reason: "short", quantity: current, path };
+  return { ok: true, path, quantity: next, update: { [path]: next } };
+}
+
+/**
  * @param {unknown} value
  * @returns {number|null}
  */

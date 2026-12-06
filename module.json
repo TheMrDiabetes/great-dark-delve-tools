@@ -2,7 +2,7 @@
   "id": "great-dark-delve-tools",
   "title": "Great Dark Delve Tools",
   "description": "Unofficial delve, supply, Hope, and blight-armor helper for Coriolis: The Great Dark. Not affiliated with Free League.",
-  "version": "0.1.0",
+  "version": "0.1.0-beta.2",
   "type": "module",
   "compatibility": {
     "minimum": "14",

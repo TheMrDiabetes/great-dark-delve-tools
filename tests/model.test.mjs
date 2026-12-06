@@ -5,9 +5,11 @@ import {
   createDelve,
   moveDelve,
   normalizeState,
+  planSupplyChange,
   projectDelve,
   projectState,
   resizeDepth,
+  supplyQuantityPath,
 } from "../scripts/model.mjs";
 
 function ids() {
@@ -215,6 +217,32 @@ test("supply claims pay what they can, refund changes, and track the group gap",
   assert.equal(covered.groupSpent, 6);
   assert.equal(covered.groupShortfall, 0);
   assert.equal(covered.personalShortfall, 0);
+});
+
+test("supply spends write the equipment quantity the sheet dots update", () => {
+  const supply = {
+    isSupply: true,
+    type: "equipment",
+    quantity: 5,
+    fields: ["quantity", "weight", "carried"],
+  };
+  assert.equal(supplyQuantityPath(supply), "system.quantity");
+  const spent = planSupplyChange(supply, 2);
+  assert.equal(spent.ok, true);
+  assert.deepEqual(spent.update, { "system.quantity": 3 });
+
+  const refund = planSupplyChange({ ...supply, quantity: 3 }, -1);
+  assert.equal(refund.ok, true);
+  assert.equal(refund.quantity, 4);
+
+  const short = planSupplyChange(supply, 9);
+  assert.equal(short.ok, false);
+  assert.equal(short.reason, "short");
+  assert.equal(short.update, undefined);
+
+  assert.equal(supplyQuantityPath({ isSupply: false, quantity: 5, fields: ["quantity"] }), null);
+  assert.equal(supplyQuantityPath({ isSupply: true, fields: ["weight"] }), null);
+  assert.equal(supplyQuantityPath({ isSupply: true, type: "supply", fields: [] }), null);
 });
 
 test("bad saved data is clamped instead of trusted", () => {
