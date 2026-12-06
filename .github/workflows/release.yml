@@ -1,4 +1,7 @@
-# Builds the Foundry package when a version tag is pushed (v0.1.0 or 0.1.0).
+# Builds the Foundry package when a version tag is pushed (for example v0.1.0).
+# A tag that contains a hyphen, such as v0.1.0-beta.1, is published as a
+# GitHub pre-release. Pre-releases are skipped by releases/latest, so those
+# packages point manifest and download at that tag's own files.
 # Do not run this by hand. Pushing the tag is what publishes the zip.
 
 name: Release
@@ -21,8 +24,18 @@ jobs:
       - name: Set the manifest version from the tag
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
-          jq --arg version "$VERSION" '.version = $version' module.json > module.release.json
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          if [[ "$TAG" == *-* ]]; then
+            BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+            jq --arg version "$VERSION" \
+              --arg manifest "${BASE}/module.json" \
+              --arg download "${BASE}/module.zip" \
+              '.version = $version | .manifest = $manifest | .download = $download' \
+              module.json > module.release.json
+          else
+            jq --arg version "$VERSION" '.version = $version' module.json > module.release.json
+          fi
           mv module.release.json module.json
 
       - name: Build module.zip
@@ -46,3 +59,4 @@ jobs:
             module.zip
           fail_on_unmatched_files: true
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
