@@ -5,7 +5,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0-beta.4] - Unreleased
+## [0.1.0] - 2026-12-06
+
+First stable release. It collects the beta.1 through beta.4 work.
+
+### Added
+
+- A GM delve panel for several delves, each with a name, a class label, a depth, a crew marker, and per-zone blight. Advancing or retreating marks the ground the crew enters. Players only receive zones and blight the GM has revealed or the crew has explored.
+- Live crew supply from the official crew sheet, and a group supply request. Players offer an amount, the active GM reduces the official Supply equipment item, and a shortfall is recorded when someone cannot cover what they offered.
+- Hope for the party on the GM panel, and Hope for every explorer a player owns on the player window, with that player's assigned character first.
+- Chat cards for a move, for blight crossed, and for supply spent. The blight card has a roll button that opens the system's own blight-armor roll. The supply card and the player window share an amount dialog.
+- A console API, `game.modules.get("great-dark-delve-tools").api`, for a GM smoke test.
+- English localization, an MIT license, and a release workflow. A tag with a hyphen is a pre-release. `v0.1.0` is the stable package.
+
+### Fixed
+
+- The panel stays inside the window, scrolls, and uses one collapse marker per section.
+- Supply spends write `system.quantity` on the automatic Supply equipment item, which is what the sheet's supply dots update.
+- Blight armor opens through the armor item's `automate` method, with the published roll dialog as a fallback. A failure is a `console.warn`.
+- Player clicks on the chat cards work. Ownership uses `actor.isOwner`. A spend the player cannot write is sent to the active GM.
+- The amount box is readable on the dark theme, starts at that explorer's fair share of what is still short, and refuses zero or a blank amount.
+- Explored, show-zone, and show-blight toggles show On or Off, with `aria-pressed`.
+
+## [0.1.0-beta.4] - 2026-12-06
 
 ### Fixed
 
