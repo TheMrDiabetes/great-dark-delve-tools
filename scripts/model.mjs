@@ -49,9 +49,9 @@ export function normalizeZone(raw, index) {
     id: String(source.id || `zone-${index}`),
     label: String(source.label ?? ""),
     blight,
-    explored: Boolean(source.explored),
-    revealed: Boolean(source.revealed),
-    blightRevealed: Boolean(source.blightRevealed),
+    explored: flagOn(source.explored),
+    revealed: flagOn(source.revealed),
+    blightRevealed: flagOn(source.blightRevealed),
   };
 }
 
@@ -185,6 +185,49 @@ export function resizeDepth(delve, depth) {
     marker: Math.min(delve.marker, count - 1),
     zones: zones.slice(0, count),
   };
+}
+
+/**
+ * Flip one GM flag on a single zone. Other zones are left alone.
+ * @param {Delve} delve
+ * @param {number} index
+ * @param {"explored"|"revealed"|"blightRevealed"} flag
+ * @returns {Delve}
+ */
+export function toggleZoneFlag(delve, index, flag) {
+  const allowed = ["explored", "revealed", "blightRevealed"];
+  if (!allowed.includes(flag)) return delve;
+  const zones = delve.zones.map((zone, zoneIndex) => (
+    zoneIndex === index ? { ...zone, [flag]: !flagOn(zone[flag]) } : { ...zone }
+  ));
+  return { ...delve, zones };
+}
+
+/**
+ * Which arrival sentence a move should use. Retreat is not "the next stretch".
+ * @param {number} direction
+ * @param {string} [label]
+ * @returns {"forward"|"forward-named"|"back"|"back-named"}
+ */
+export function arrivalPhrase(direction, label) {
+  const named = Boolean(String(label ?? "").trim());
+  if (direction < 0) return named ? "back-named" : "back";
+  return named ? "forward-named" : "forward";
+}
+
+/**
+ * A stored flag is on only for real yes values. The strings "false" and "off"
+ * are not on. Checkbox values such as "on" are on.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+export function flagOn(value) {
+  if (value === true || value === 1) return true;
+  if (typeof value === "string") {
+    const text = value.trim().toLowerCase();
+    return text === "true" || text === "on" || text === "yes";
+  }
+  return false;
 }
 
 /**

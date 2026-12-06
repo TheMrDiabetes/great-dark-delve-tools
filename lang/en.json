@@ -58,6 +58,8 @@
       "CloseRequest": "Close request",
       "NoRequest": "No supply request yet.",
       "Record": "Record a claim",
+      "SpendHint": "Type how much each explorer spends. This works when that player is away. It reduces the quantity on their Supply item.",
+      "SpendFor": "Spend",
       "RecordHint": "Use this when you are testing alone, or when a player is away. It spends that explorer's Supply item.",
       "RecordAmount": "Amount"
     },
@@ -85,6 +87,7 @@
       "PromptBody": "The GM is asking the crew for {requested} supply. Offer what you can. If you do not have enough, the rest stays as a shortfall. You can change the offer until the request is closed. A smaller offer gives back supply that was already taken.",
       "Amount": "Your offer",
       "Claim": "Offer this",
+      "ClaimFor": "Spend for {name}",
       "Pass": "Offer nothing",
       "Available": "{name} has {available} supply",
       "Requested": "Asked for",
@@ -107,13 +110,16 @@
       "CannotRoll": "{name} cannot roll blight armor right now.",
       "Skipped": "{name} skipped the blight armor roll.",
       "NoDialog": "The official roll dialog is not available, so {name} was not prompted.",
-      "HeartFailed": "The blight roll finished, but {name}'s Heart could not be updated. Check the sheet."
+      "HeartFailed": "The blight roll finished, but {name}'s Heart could not be updated. Check the sheet.",
+      "Failed": "The blight armor roll could not be opened for {name}. The reason is in the browser console."
     },
     "Chat": {
       "Advanced": "The crew moved deeper.",
       "Retreated": "The crew fell back.",
       "NowAt": "Now at {label}.",
       "NowAtUnnamed": "Now on the next stretch of ground.",
+      "NowAtBack": "Back on earlier ground.",
+      "NowAtBackNamed": "Back at {label}.",
       "BlightMissing": "Blight crossed: none. No level was entered on that ground, so nobody was asked to roll.",
       "NoBlight": "Blight crossed: 0. Nobody was asked to roll.",
       "BlightTitle": "Blight crossed",

@@ -5,7 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0-beta.2] - Unreleased
+## [0.1.0-beta.3] - Unreleased
+
+### Fixed
+
+- Blight armor now opens through the armor item's `automate` method (the same call the character sheet uses). If that automation is missing, the published `cgdRollDialog` is opened instead. A failure is written to the browser console with `console.warn`.
+- The GM no longer gets a Yes/No dialog and a chat card for the same roll. Players who are online get one dialog. Everyone uses the Roll blight armor button on the whispered card, and the GM can press it for any explorer.
+- Retreat chat cards say the crew is back on earlier ground.
+- Zone explored, reveal, and blight-reveal toggles are buttons driven by the saved delve, so a form refresh cannot tick zones the crew has not entered.
+- Section headings use a single collapse marker.
+
+### Added
+
+- The supply chat card has a spend button for each explorer. Owners can use their own. The GM can spend for someone who is away, from that card or from a row in the group supply section.
+
+## [0.1.0-beta.2] - 2026-12-06
 
 ### Fixed
 

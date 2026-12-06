@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   applyClaim,
+  arrivalPhrase,
   createDelve,
+  flagOn,
   moveDelve,
   normalizeState,
   planSupplyChange,
@@ -10,6 +12,7 @@ import {
   projectState,
   resizeDepth,
   supplyQuantityPath,
+  toggleZoneFlag,
 } from "../scripts/model.mjs";
 
 function ids() {
@@ -34,6 +37,37 @@ test("a new delve starts on explored ground and hides the rest", () => {
   assert.equal(visible.zones[0].current, true);
   assert.equal(visible.zones[0].blightKnown, true);
   assert.equal(visible.zones[0].blight, null);
+});
+
+test("advancing does not mark ground the crew has not entered", () => {
+  const delve = sampleDelve();
+  const moved = moveDelve(delve, 1);
+  assert.equal(moved.ok, true);
+  assert.equal(moved.delve.marker, 1);
+  assert.equal(moved.delve.zones[0].explored, true);
+  assert.equal(moved.delve.zones[1].explored, true);
+  assert.equal(moved.delve.zones[2].explored, false);
+  assert.equal(moved.delve.zones[3].explored, false);
+});
+
+test("a zone flag toggle does not change the other zones", () => {
+  const delve = sampleDelve();
+  const toggled = toggleZoneFlag(delve, 2, "explored");
+  assert.equal(toggled.zones[0].explored, true);
+  assert.equal(toggled.zones[1].explored, false);
+  assert.equal(toggled.zones[2].explored, true);
+  assert.equal(toggleZoneFlag(toggled, 2, "explored").zones[2].explored, false);
+  assert.equal(flagOn("false"), false);
+  assert.equal(flagOn("off"), false);
+  assert.equal(flagOn(false), false);
+  assert.equal(flagOn("on"), true);
+});
+
+test("retreat is described as going back, not onward", () => {
+  assert.equal(arrivalPhrase(1, ""), "forward");
+  assert.equal(arrivalPhrase(1, "Shaft"), "forward-named");
+  assert.equal(arrivalPhrase(-1, ""), "back");
+  assert.equal(arrivalPhrase(-1, "Mouth"), "back-named");
 });
 
 test("advancing flags the entered zone and uses the highest entered blight", () => {

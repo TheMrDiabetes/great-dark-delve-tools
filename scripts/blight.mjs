@@ -38,6 +38,9 @@ async function drain() {
 }
 
 /**
+ * One Yes/No dialog for an online player who owns the explorer.
+ * The GM is not given that dialog. They use the chat card button, which
+ * can roll for any explorer.
  * @param {import("./model.mjs").Delve} delve
  * @param {number} blightLevel
  */
@@ -51,10 +54,7 @@ export function promptParty(delve, blightLevel) {
   }
   for (const actor of actors) {
     const player = controllingPlayer(actor);
-    if (!player || player.id === game.user.id) {
-      enqueuePrompt(() => promptLocal(actor.id, blightLevel, delve.name));
-      continue;
-    }
+    if (!player || player.isGM) continue;
     game.socket.emit(SOCKET, {
       action: "blight-prompt",
       userId: player.id,
@@ -89,5 +89,8 @@ export async function promptLocal(actorId, blightLevel, delveName) {
     notify("info", "GDDT.Blight.Skipped", { name: actor.name });
     return;
   }
+  // Let the confirm dialog finish closing. Opening the roll in the same
+  // turn lets the modal teardown dismiss it, which looks like Yes did nothing.
+  await new Promise((resolve) => setTimeout(resolve, 50));
   await rollBlightArmor(actor, level);
 }

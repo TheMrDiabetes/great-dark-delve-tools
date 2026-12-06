@@ -107,9 +107,9 @@
           <input type="number" name="zoneBlight-{{index}}" min="0" value="{{blight}}" />
         </label>
         <div class="gddt-checks">
-          <label><input type="checkbox" name="zoneExplored-{{index}}" {{#if explored}}checked{{/if}} /> {{localize "GDDT.GM.Explored"}}</label>
-          <label><input type="checkbox" name="zoneRevealed-{{index}}" {{#if revealed}}checked{{/if}} /> {{localize "GDDT.GM.Revealed"}}</label>
-          <label><input type="checkbox" name="zoneBlightRevealed-{{index}}" {{#if blightRevealed}}checked{{/if}} /> {{localize "GDDT.GM.BlightRevealed"}}</label>
+          <button type="button" data-action="toggleZone" data-index="{{index}}" data-flag="explored" class="{{#if isExplored}}is-on{{/if}}">{{localize "GDDT.GM.Explored"}}</button>
+          <button type="button" data-action="toggleZone" data-index="{{index}}" data-flag="revealed" class="{{#if isRevealed}}is-on{{/if}}">{{localize "GDDT.GM.Revealed"}}</button>
+          <button type="button" data-action="toggleZone" data-index="{{index}}" data-flag="blightRevealed" class="{{#if isBlightRevealed}}is-on{{/if}}">{{localize "GDDT.GM.BlightRevealed"}}</button>
         </div>
       </li>
       {{/each}}
@@ -147,6 +147,16 @@
     </ul>
     {{/if}}
     {{#if request.isOpen}}
+    <p class="gddt-hint">{{localize "GDDT.GM.SpendHint"}}</p>
+    {{#each recordActors}}
+    <div class="gddt-actions">
+      <label class="gddt-field">
+        <span>{{name}}</span>
+        <input type="number" name="spend-{{id}}" min="0" step="1" value="0" />
+      </label>
+      <button type="button" data-action="spendFor" data-actor-id="{{id}}">{{localize "GDDT.GM.SpendFor"}}</button>
+    </div>
+    {{/each}}
     <div class="gddt-actions">
       <button type="button" data-action="closeRequest">{{localize "GDDT.GM.CloseRequest"}}</button>
     </div>

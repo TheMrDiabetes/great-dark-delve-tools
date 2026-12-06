@@ -4,7 +4,7 @@
  */
 
 import { performMove } from "../actions.mjs";
-import { createDelve, readBlight, resizeDepth } from "../model.mjs";
+import { createDelve, readBlight, resizeDepth, toggleZoneFlag } from "../model.mjs";
 import { getState, saveState } from "../state.mjs";
 import { closeRequest, openRequest, submitClaim } from "../supply.mjs";
 import {
@@ -52,6 +52,8 @@ export class GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       ask: GmPanel.onAsk,
       closeRequest: GmPanel.onCloseRequest,
       record: GmPanel.onRecord,
+      spendFor: GmPanel.onSpendFor,
+      toggleZone: GmPanel.onToggleZone,
       preview: GmPanel.onPreview,
     },
     form: {
@@ -157,9 +159,9 @@ export class GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
           heading: game.i18n.format("GDDT.GM.Zone", { number: index + 1 }),
           label: zone.label,
           blight: zone.blight ?? "",
-          explored: zone.explored,
-          revealed: zone.revealed,
-          blightRevealed: zone.blightRevealed,
+          isExplored: zone.explored === true,
+          isRevealed: zone.revealed === true,
+          isBlightRevealed: zone.blightRevealed === true,
           current: index === delve.marker,
         })),
         explorers: explorers.map((actor) => ({
@@ -189,7 +191,7 @@ export class GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   static async onSubmit(event, form) {
     const name = event.target?.getAttribute?.("name") ?? "";
-    if (IGNORED_FIELDS.has(name)) return;
+    if (IGNORED_FIELDS.has(name) || name.startsWith("spend-")) return;
     const state = getState();
     if (name === "activeDelveId") {
       state.activeDelveId = form.elements.activeDelveId?.value || null;
@@ -320,6 +322,36 @@ export class GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** @this {GmPanel} */
+  static async onToggleZone(_event, target) {
+    const index = Number(target?.dataset?.index);
+    const flag = target?.dataset?.flag;
+    await persistForm(this);
+    const state = getState();
+    const delve = state.delves[state.activeDelveId];
+    if (!delve || !Number.isInteger(index)) return;
+    state.delves[delve.id] = toggleZoneFlag(delve, index, flag);
+    await saveState(state);
+    await this.render();
+  }
+
+  static async onSpendFor(_event, target) {
+    const actorId = target?.dataset?.actorId;
+    const offered = fieldValue(this.element, `spend-${actorId}`);
+    await persistForm(this);
+    const actor = game.actors.get(actorId);
+    if (!actor) {
+      notify("warn", "GDDT.Warn.NoActor");
+      return;
+    }
+    await submitClaim({
+      actorId: actor.id,
+      userId: game.user.id,
+      actorName: actor.name,
+      offered,
+      manual: true,
+    });
+  }
+
   static async onRecord() {
     const actorId = fieldValue(this.element, "recordActorId");
     const offered = fieldValue(this.element, "recordAmount");
@@ -375,9 +407,6 @@ function readDelveForm(form, delve) {
     ...zone,
     label: fieldValue(form, `zoneLabel-${index}`),
     blight: readBlight(fieldValue(form, `zoneBlight-${index}`)),
-    explored: fieldChecked(form, `zoneExplored-${index}`),
-    revealed: fieldChecked(form, `zoneRevealed-${index}`),
-    blightRevealed: fieldChecked(form, `zoneBlightRevealed-${index}`),
   }));
   const party = [...form.querySelectorAll("input[name='party']:checked")].map((box) => box.value);
   let next = {
@@ -402,12 +431,3 @@ function fieldValue(root, name) {
   return element?.value ?? "";
 }
 
-/**
- * @param {HTMLElement} root
- * @param {string} name
- * @returns {boolean}
- */
-function fieldChecked(root, name) {
-  const element = root?.querySelector(`[name="${name}"]`);
-  return Boolean(element?.checked);
-}

@@ -251,77 +251,115 @@ export function equippedArmor(actor) {
 }
 
 /**
- * Ask the official sheet to roll blight armor.
- * Prefers the armor's rollArmorBlight automation, which also updates Heart.
- * Without that automation, opens the published roll dialog and then applies
- * the blight number the system's roll already stored.
+ * Open the official blight-armor roll.
+ *
+ * The character sheet does this by calling Item#automate(event, automationId)
+ * for the armor automation whose type is "rollArmorBlight". That method is
+ * on the item document the system registers. It opens cgdRollDialog, which
+ * the system also publishes as coriolistgd.applications.cgdRollDialog.
+ * This does not copy either implementation. If the armor has no such
+ * automation, the published dialog class is constructed directly.
  *
  * @param {Actor} actor
  * @param {number} blightLevel
  * @returns {Promise<{ok: boolean, via?: string, reason?: string}>}
  */
 export async function rollBlightArmor(actor, blightLevel) {
+  const name = actor?.name ?? "";
   const level = Math.max(0, Math.floor(Number(blightLevel) || 0));
-  const armor = equippedArmor(actor);
-  if (!armor) {
-    notify("warn", "GDDT.Blight.NoArmor", { name: actor.name });
-    return { ok: false, reason: "no-armor" };
-  }
-  const protection = Number(armor.system?.blightProtection) || 0;
-  if (protection <= 0) {
-    notify("warn", "GDDT.Blight.NoProtection", { name: actor.name });
-    return { ok: false, reason: "no-protection" };
-  }
-  if (typeof armor.system?.canRunAutomation === "function") {
-    const failure = armor.system.canRunAutomation();
-    if (failure) {
-      const message = failure.message || game.i18n.format("GDDT.Blight.CannotRoll", { name: actor.name });
-      ui.notifications.error(message);
-      return { ok: false, reason: "blocked" };
+  try {
+    const armor = equippedArmor(actor);
+    if (!armor) return refuse(name, "no-armor", "GDDT.Blight.NoArmor", { name });
+    const protection = Number(armor.system?.blightProtection) || 0;
+    if (protection <= 0) return refuse(name, "no-protection", "GDDT.Blight.NoProtection", { name });
+    if (typeof armor.system?.canRunAutomation === "function") {
+      const failure = armor.system.canRunAutomation();
+      if (failure) {
+        const message = failure.message || game.i18n.format("GDDT.Blight.CannotRoll", { name });
+        console.warn(`${MODULE_WARN} ${name}: armor refused the roll`, message);
+        ui.notifications.error(message);
+        return { ok: false, reason: "blocked" };
+      }
     }
-  }
 
-  const automation = findBlightAutomation(armor);
-  const cancelPrefill = armBlightPrefill(level);
-  if (typeof automation?.execute === "function") {
-    await automation.execute();
-    return { ok: true, via: "automation" };
-  }
+    const cancelPrefill = armBlightPrefill(level);
+    const automation = findBlightAutomationEntry(armor);
+    if (automation && typeof armor.automate === "function") {
+      const result = await armor.automate(undefined, automation.id);
+      if (result == null) {
+        console.warn(`${MODULE_WARN} ${name}: Item#automate("${automation.id}") returned no message. The roll dialog was closed or the automation refused it.`);
+      }
+      return { ok: result != null, via: "item.automate" };
+    }
 
-  const RollDialog = globalThis.coriolistgd?.applications?.cgdRollDialog;
-  if (!RollDialog) {
-    cancelPrefill();
-    notify("error", "GDDT.Blight.NoDialog", { name: actor.name });
-    return { ok: false, reason: "no-dialog" };
-  }
-  const helmet = Number(actor.system?.helmetBonus?.blightProtection) || 0;
-  const dialog = new RollDialog({
-    actor,
-    item: {
-      name: armor.name,
-      type: "armor",
-      system: {
-        rollType: "blightProtection",
-        bonus: protection + helmet,
+    const RollDialog = findRollDialogClass();
+    if (!RollDialog) {
+      cancelPrefill();
+      return refuse(name, "no-dialog", "GDDT.Blight.NoDialog", { name });
+    }
+    console.warn(`${MODULE_WARN} ${name}: armor has no rollArmorBlight automation. Opening coriolistgd.applications.cgdRollDialog directly.`);
+    const helmet = Number(actor.system?.helmetBonus?.blightProtection) || 0;
+    const dialog = new RollDialog({
+      actor,
+      item: {
+        name: armor.name,
+        type: "armor",
+        system: {
+          rollType: "blightProtection",
+          bonus: protection + helmet,
+        },
       },
-    },
-    hideAttribute: true,
-    maxPush: 0,
-  });
-  dialog.blightLevel = level;
-  const message = await dialog.wait();
-  if (message) await applyHeartFromSystemRoll(actor, message);
-  return { ok: Boolean(message), via: "dialog" };
+      hideAttribute: true,
+      maxPush: 0,
+    });
+    dialog.blightLevel = level;
+    const message = await dialog.wait();
+    if (message) await applyHeartFromSystemRoll(actor, message);
+    else console.warn(`${MODULE_WARN} ${name}: roll dialog closed without a message.`);
+    return { ok: Boolean(message), via: "cgdRollDialog" };
+  } catch (error) {
+    console.warn(`${MODULE_WARN} ${name}: blight roll threw`, error);
+    notify("error", "GDDT.Blight.Failed", { name });
+    return { ok: false, reason: "error" };
+  }
+}
+
+const MODULE_WARN = "great-dark-delve-tools |";
+
+/**
+ * @param {string} name
+ * @param {string} reason
+ * @param {string} key
+ * @param {Record<string, string>} data
+ */
+function refuse(name, reason, key, data) {
+  console.warn(`${MODULE_WARN} ${name}: ${reason}`);
+  notify("warn", key, data);
+  return { ok: false, reason };
 }
 
 /**
  * @param {Item} armor
- * @returns {object|null}
+ * @returns {{ id: string }|null}
  */
-function findBlightAutomation(armor) {
+function findBlightAutomationEntry(armor) {
   const automations = armor.system?.automations;
   if (!automations) return null;
-  return Object.values(automations).find((entry) => entry?.type === BLIGHT_AUTOMATION) ?? null;
+  for (const [id, entry] of Object.entries(automations)) {
+    if (entry?.type === BLIGHT_AUTOMATION) return { id };
+  }
+  return null;
+}
+
+/**
+ * The system publishes its roll dialog on globalThis.coriolistgd.
+ * Probe that object only. Do not import the system.
+ * @returns {Function|null}
+ */
+function findRollDialogClass() {
+  const published = globalThis.coriolistgd?.applications ?? {};
+  const candidates = [published.cgdRollDialog, published.RollDialog];
+  return candidates.find((value) => typeof value === "function") ?? null;
 }
 
 /**

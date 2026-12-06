@@ -4,8 +4,9 @@
  */
 
 import { MODULE_ID } from "./constants.mjs";
-import { escapeHtml, notifyText } from "./ui.mjs";
+import { arrivalPhrase } from "./model.mjs";
 import { rollBlightArmor } from "./system.mjs";
+import { escapeHtml, notifyText } from "./ui.mjs";
 
 /**
  * @param {{ title: string, lines: string[], kind: string, delveId?: string|null, extra?: string, whisper?: string[] }} card
@@ -23,6 +24,7 @@ export async function postCard(card) {
     },
   };
   if (card.whisper?.length) data.whisper = card.whisper;
+  if (card.flags) Object.assign(data.flags[MODULE_ID], card.flags);
   try {
     return await ChatMessage.create(data);
   } catch (error) {
@@ -53,9 +55,11 @@ export async function postMove(delveName, result) {
     game.i18n.localize(result.direction > 0 ? "GDDT.Chat.Advanced" : "GDDT.Chat.Retreated"),
   ];
   const label = result.delve.zones[result.to]?.label;
-  lines.push(label
-    ? game.i18n.format("GDDT.Chat.NowAt", { label })
-    : game.i18n.localize("GDDT.Chat.NowAtUnnamed"));
+  const phrase = arrivalPhrase(result.direction, label);
+  if (phrase === "back") lines.push(game.i18n.localize("GDDT.Chat.NowAtBack"));
+  else if (phrase === "back-named") lines.push(game.i18n.format("GDDT.Chat.NowAtBackNamed", { label }));
+  else if (phrase === "forward-named") lines.push(game.i18n.format("GDDT.Chat.NowAt", { label }));
+  else lines.push(game.i18n.localize("GDDT.Chat.NowAtUnnamed"));
   if (result.blight > 0) {
     lines.push(game.i18n.format("GDDT.Chat.BlightCrossed", { level: result.blight }));
   } else {
@@ -72,7 +76,7 @@ export async function postMove(delveName, result) {
  * @param {{ actorId: string, actorName: string, level: number, delveId?: string|null, whisper: string[] }} prompt
  */
 export async function postBlightPrompt(prompt) {
-  const button = `<p><a class="button" data-action="gddt-roll-blight" data-actor-id="${escapeHtml(prompt.actorId)}" data-level="${Number(prompt.level)}">${escapeHtml(game.i18n.localize("GDDT.Chat.RollBlight"))}</a></p>`;
+  const button = `<p><a class="gddt-roll-blight" data-gddt-actor="${escapeHtml(prompt.actorId)}" data-gddt-level="${Number(prompt.level)}">${escapeHtml(game.i18n.localize("GDDT.Chat.RollBlight"))}</a></p>`;
   return postCard({
     title: game.i18n.localize("GDDT.Chat.BlightTitle"),
     lines: [
@@ -82,42 +86,127 @@ export async function postBlightPrompt(prompt) {
     delveId: prompt.delveId ?? null,
     extra: button,
     whisper: prompt.whisper,
+    flags: { blightRoll: { actorId: prompt.actorId, level: Number(prompt.level) } },
   });
 }
 
 /**
- * Clicks on blight cards. Registered once, for both chat render hooks.
- */
-export function registerChatRolls() {
-  const onRender = (_message, html) => {
-    const root = html instanceof HTMLElement ? html : html?.[0];
-    if (!root?.querySelectorAll) return;
-    for (const button of root.querySelectorAll("[data-action='gddt-roll-blight']")) {
-      button.addEventListener("click", async (event) => {
-        event.preventDefault();
-        const actor = game.actors.get(button.dataset.actorId);
-        if (!actor) return;
-        const allowed = game.user.isGM
-          || game.user.character?.id === actor.id
-          || actor.testUserPermission?.(game.user, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER);
-        if (!allowed) return;
-        await rollBlightArmor(actor, Number(button.dataset.level));
-      });
-    }
-  };
-  Hooks.on("renderChatMessageHTML", onRender);
-  Hooks.on("renderChatMessage", onRender);
-}
-
-/**
  * @param {import("./model.mjs").SupplyRequest} request
+ * @param {{ id: string, name: string }[]} explorers
  */
-export async function postSupplyOpen(request) {
-  await postCard({
+export async function postSupplyOpen(request, explorers = []) {
+  const buttons = explorers.map((explorer) => (
+    `<a class="gddt-claim" data-gddt-actor="${escapeHtml(explorer.id)}">${escapeHtml(game.i18n.format("GDDT.Supply.ClaimFor", { name: explorer.name }))}</a>`
+  )).join(" ");
+  return postCard({
     title: game.i18n.localize("GDDT.Chat.SupplyTitle"),
     lines: [game.i18n.format("GDDT.Chat.SupplyOpen", { requested: request.requested })],
     kind: "supply",
     delveId: request.delveId,
+    extra: buttons ? `<p class="gddt-claims">${buttons}</p>` : "",
+    flags: {
+      requestId: request.id,
+      claimActors: explorers.map((explorer) => ({ id: explorer.id, name: explorer.name })),
+    },
+  });
+}
+
+/**
+ * Clicks on blight and supply cards. Only the v14 HTML chat hook.
+ * data-action is not used: the chat log treats that as its own button and swallows the click.
+ */
+export function registerChatRolls() {
+  Hooks.on("renderChatMessageHTML", (message, html) => {
+    const root = html instanceof HTMLElement ? html : html?.[0];
+    if (!root?.querySelectorAll) return;
+    for (const button of root.querySelectorAll(".gddt-roll-blight")) {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const stored = message?.getFlag?.(MODULE_ID, "blightRoll") ?? {};
+        const actorId = button.dataset.gddtActor || stored.actorId;
+        const level = Number(button.dataset.gddtLevel ?? stored.level);
+        const actor = game.actors.get(actorId);
+        if (!actor) {
+          console.warn(`${MODULE_ID} | blight button has no actor`, actorId);
+          return;
+        }
+        if (!mayRollFor(actor)) {
+          console.warn(`${MODULE_ID} | ${game.user.name} cannot roll blight armor for ${actor.name}`);
+          return;
+        }
+        rollBlightArmor(actor, level).catch((error) => {
+          console.warn(`${MODULE_ID} | blight button failed`, error);
+        });
+      });
+    }
+    for (const button of root.querySelectorAll(".gddt-claim")) {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const actorId = button.dataset.gddtActor;
+        const requestId = message?.getFlag?.(MODULE_ID, "requestId") ?? null;
+        claimFromChat(actorId, requestId).catch((error) => {
+          console.warn(`${MODULE_ID} | supply button failed`, error);
+        });
+      });
+    }
+  });
+}
+
+/**
+ * The GM can roll for any explorer. A player can roll for their own.
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+function mayRollFor(actor) {
+  if (game.user.isGM) return true;
+  if (game.user.character?.id === actor.id) return true;
+  try {
+    return Boolean(actor.testUserPermission?.(game.user, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER));
+  } catch (error) {
+    console.warn(`${MODULE_ID} | permission check failed`, error);
+    return false;
+  }
+}
+
+/**
+ * @param {string} actorId
+ * @param {string|null} requestId
+ */
+async function claimFromChat(actorId, requestId) {
+  const { submitClaim } = await import("./supply.mjs");
+  const actor = game.actors.get(actorId);
+  if (!actor) return;
+  const allowed = game.user.isGM || mayRollFor(actor);
+  if (!allowed) {
+    console.warn(`${MODULE_ID} | ${game.user.name} cannot spend supply for ${actor.name}`);
+    return;
+  }
+  const wrap = document.createElement("div");
+  const input = document.createElement("input");
+  input.type = "number";
+  input.name = "amount";
+  input.min = "0";
+  input.step = "1";
+  input.value = "1";
+  wrap.append(input);
+  const offered = await foundry.applications.api.DialogV2.prompt({
+    window: { title: game.i18n.format("GDDT.Supply.ClaimFor", { name: actor.name }) },
+    content: wrap,
+    rejectClose: false,
+    ok: {
+      callback: (_event, button) => Number(button.form?.elements?.amount?.value ?? input.value),
+    },
+  });
+  if (offered == null || Number.isNaN(Number(offered))) return;
+  await submitClaim({
+    requestId,
+    actorId: actor.id,
+    userId: game.user.id,
+    actorName: actor.name,
+    offered,
+    manual: game.user.isGM,
   });
 }
 

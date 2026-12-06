@@ -7,7 +7,7 @@ import { SOCKET } from "./constants.mjs";
 import { postSupplyClaim, postSupplyClose, postSupplyOpen } from "./chat.mjs";
 import { applyClaim } from "./model.mjs";
 import { getState, saveState } from "./state.mjs";
-import { adjustSupply, describeSupplyItem, supplyItem } from "./system.mjs";
+import { adjustSupply, crewExplorers, describeSupplyItem, explorerActors, resolveCrew, supplyItem } from "./system.mjs";
 import { notify } from "./ui.mjs";
 
 let queue = Promise.resolve();
@@ -70,8 +70,23 @@ export async function openRequest(amount, delveId) {
     claims: [],
   };
   await saveState(state);
-  await postSupplyOpen(state.supplyRequest);
+  await postSupplyOpen(state.supplyRequest, claimTargets(state));
   game.socket.emit(SOCKET, { action: "supply-prompt", requestId: state.supplyRequest.id });
+}
+
+/**
+ * Explorers who can be asked to spend: the delve party, else the crew roles.
+ * @param {import("./model.mjs").ModuleState} state
+ * @returns {{ id: string, name: string }[]}
+ */
+function claimTargets(state) {
+  const delve = state.delves?.[state.activeDelveId];
+  const fromParty = (delve?.party ?? [])
+    .map((id) => game.actors.get(id))
+    .filter((actor) => actor?.type === "explorer");
+  const actors = fromParty.length ? fromParty : crewExplorers(resolveCrew(state));
+  const list = actors.length ? actors : explorerActors();
+  return list.map((actor) => ({ id: actor.id, name: actor.name }));
 }
 
 export async function closeRequest() {
