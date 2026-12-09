@@ -4,7 +4,7 @@
  */
 
 import { MODULE_ID } from "./constants.mjs";
-import { arrivalPhrase } from "./model.mjs";
+import { zonePlaceParts } from "./model.mjs";
 import { rollBlightArmor, userOwnsActor } from "./system.mjs";
 import { escapeHtml, notifyText } from "./ui.mjs";
 
@@ -51,15 +51,13 @@ function cardHtml(card) {
  */
 export async function postMove(delveName, result) {
   const title = delveName || game.i18n.localize("GDDT.GM.Unnamed");
-  const lines = [
-    game.i18n.localize(result.direction > 0 ? "GDDT.Chat.Advanced" : "GDDT.Chat.Retreated"),
-  ];
-  const label = result.delve.zones[result.to]?.label;
-  const phrase = arrivalPhrase(result.direction, label);
-  if (phrase === "back") lines.push(game.i18n.localize("GDDT.Chat.NowAtBack"));
-  else if (phrase === "back-named") lines.push(game.i18n.format("GDDT.Chat.NowAtBackNamed", { label }));
-  else if (phrase === "forward-named") lines.push(game.i18n.format("GDDT.Chat.NowAt", { label }));
-  else lines.push(game.i18n.localize("GDDT.Chat.NowAtUnnamed"));
+  const place = placeText(result.delve.zones[result.to]);
+  const from = placeText(result.delve.zones[result.from]);
+  let arrived;
+  if (result.back) arrived = game.i18n.format("GDDT.Chat.WentBack", { place });
+  else if (result.jump) arrived = game.i18n.format("GDDT.Chat.Jumped", { from, place });
+  else arrived = game.i18n.format("GDDT.Chat.MovedTo", { from, place });
+  const lines = [arrived];
   if (result.blight > 0) {
     lines.push(game.i18n.format("GDDT.Chat.BlightCrossed", { level: result.blight }));
   } else {
@@ -67,6 +65,16 @@ export async function postMove(delveName, result) {
   }
   await postCard({ title, lines, kind: "move", delveId: result.delve.id });
   notifyText("info", lines.join(" "));
+}
+
+/**
+ * @param {import("./model.mjs").DelveZone|undefined} zone
+ * @returns {string}
+ */
+function placeText(zone) {
+  const parts = zonePlaceParts(zone);
+  if (!parts.label) return parts.coord;
+  return game.i18n.format("GDDT.Chat.PlaceNamed", parts);
 }
 
 /**

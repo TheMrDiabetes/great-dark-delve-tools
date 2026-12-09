@@ -1,196 +1,332 @@
-<section class="gddt-window">
-  <p class="gddt-hint">{{localize "GDDT.GM.Intro"}}</p>
+<section class="gddt-window gddt-shell">
+  <header class="gddt-status">
+    <div class="gddt-stat">
+      <span class="gddt-stat-k">{{localize "GDDT.GM.StatDelve"}}</span>
+      <span class="gddt-stat-v">{{status.delve}}</span>
+      {{#if status.delveNote}}<span class="gddt-stat-s">{{status.delveNote}}</span>{{/if}}
+    </div>
+    <div class="gddt-stat">
+      <span class="gddt-stat-k">{{localize "GDDT.GM.StatPosition"}}</span>
+      <span class="gddt-stat-v">{{status.position}}</span>
+      {{#if status.positionNote}}<span class="gddt-stat-s">{{status.positionNote}}</span>{{/if}}
+    </div>
+    <div class="gddt-stat">
+      <span class="gddt-stat-k">{{localize "GDDT.GM.StatSupply"}}</span>
+      <span class="gddt-stat-v">{{status.supply}}</span>
+      <span class="gddt-stat-s">{{status.supplyNote}}</span>
+    </div>
+    <div class="gddt-stat">
+      <span class="gddt-stat-k">{{localize "GDDT.GM.StatHope"}}</span>
+      <span class="gddt-stat-v">{{status.hope}}</span>
+      {{#if status.hopeNote}}<span class="gddt-stat-s">{{status.hopeNote}}</span>{{/if}}
+    </div>
+  </header>
 
-  <details class="gddt-block" open>
-    <summary>{{localize "GDDT.GM.Crew"}}</summary>
-    <label class="gddt-field">
-      <span>{{localize "GDDT.GM.CrewPick"}}</span>
-      <select name="crewId">
-        <option value="">{{localize "GDDT.GM.NoCrew"}}</option>
-        {{#each crews}}
-        <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
-        {{/each}}
-      </select>
-    </label>
-    {{#if crewChosen}}
-    <p class="gddt-total">{{localize "GDDT.GM.SupplyTotal"}} <strong>{{supplyTotal}}</strong></p>
-    {{#if hasMembers}}
-    <ul class="gddt-list">
-      {{#each members}}
-      <li>{{this}}</li>
-      {{/each}}
-    </ul>
-    {{/if}}
-    {{else}}
-    <p class="gddt-hint">{{localize "GDDT.GM.CrewMissing"}}</p>
-    {{/if}}
-    <h3>{{localize "GDDT.GM.Hope"}}</h3>
-    {{#if hasHopes}}
-    <ul class="gddt-list">
-      {{#each hopes}}
-      <li class="{{#if empty}}gddt-warn{{/if}}">{{line}}</li>
-      {{/each}}
-    </ul>
-    {{else}}
-    <p class="gddt-hint">{{localize "GDDT.GM.HopeEmpty"}}</p>
-    {{/if}}
-  </details>
+  <nav class="gddt-tabs" role="tablist">
+    <button type="button" role="tab" data-action="tab" data-tab="delve" aria-selected="{{#if tabDelve}}true{{else}}false{{/if}}" class="{{#if tabDelve}}is-active{{/if}}">{{localize "GDDT.GM.TabDelve"}}</button>
+    <button type="button" role="tab" data-action="tab" data-tab="supply" aria-selected="{{#if tabSupply}}true{{else}}false{{/if}}" class="{{#if tabSupply}}is-active{{/if}}">{{localize "GDDT.GM.TabSupply"}}</button>
+    <button type="button" role="tab" data-action="tab" data-tab="crew" aria-selected="{{#if tabCrew}}true{{else}}false{{/if}}" class="{{#if tabCrew}}is-active{{/if}}">{{localize "GDDT.GM.TabCrew"}}</button>
+    <button type="button" role="tab" data-action="tab" data-tab="setup" aria-selected="{{#if tabSetup}}true{{else}}false{{/if}}" class="{{#if tabSetup}}is-active{{/if}}">{{localize "GDDT.GM.TabSetup"}}</button>
+  </nav>
 
-  <details class="gddt-block" open>
-    <summary>{{localize "GDDT.GM.Delves"}}</summary>
-    <label class="gddt-field">
-      <span>{{localize "GDDT.GM.Load"}}</span>
-      <select name="activeDelveId">
-        <option value="">{{localize "GDDT.GM.NoDelve"}}</option>
-        {{#each delves}}
-        <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
-        {{/each}}
-      </select>
-    </label>
-    <h3>{{localize "GDDT.GM.NewDelve"}}</h3>
-    <div class="gddt-grid">
-      <label class="gddt-field">
-        <span>{{localize "GDDT.GM.Name"}}</span>
-        <input type="text" name="newName" autocomplete="off" />
-      </label>
-      <label class="gddt-field">
-        <span>{{localize "GDDT.GM.Class"}}</span>
-        <input type="text" name="newClass" autocomplete="off" />
-      </label>
-      <label class="gddt-field">
-        <span>{{localize "GDDT.GM.Depth"}}</span>
-        <input type="number" name="newDepth" min="1" max="100" value="1" />
-      </label>
+  {{#if tabDelve}}
+  <div class="gddt-tab" role="tabpanel">
+    {{#if delve}}
+    <div class="gddt-modes">
+      <button type="button" data-action="mode" data-mode="move" class="{{#if modeMove}}is-active{{/if}}" aria-pressed="{{#if modeMove}}true{{else}}false{{/if}}">{{localize "GDDT.GM.ModeMove"}}</button>
+      <button type="button" data-action="mode" data-mode="edit" class="{{#if modeEdit}}is-active{{/if}}" aria-pressed="{{#if modeEdit}}true{{else}}false{{/if}}">{{localize "GDDT.GM.ModeEdit"}}</button>
+      <button type="button" data-action="mode" data-mode="reveal" class="{{#if modeReveal}}is-active{{/if}}" aria-pressed="{{#if modeReveal}}true{{else}}false{{/if}}">{{localize "GDDT.GM.ModeReveal"}}</button>
+      <button type="button" data-action="addZone" class="gddt-add">{{localize "GDDT.GM.AddZone"}}</button>
     </div>
-    <p class="gddt-hint">{{localize "GDDT.GM.ClassHint"}}</p>
-    <p class="gddt-hint">{{localize "GDDT.GM.DepthHint"}}</p>
-    <div class="gddt-actions">
-      <button type="button" data-action="create">{{localize "GDDT.GM.Create"}}</button>
+    <p class="gddt-hint">{{modeHint}}</p>
+    <div class="gddt-map {{#if modeEdit}}is-edit{{/if}}" style="--gddt-cell: {{delve.map.cell}}px">
+      <div class="gddt-map-corner"></div>
+      <div class="gddt-map-cols" style="width: {{delve.map.width}}px; grid-template-columns: repeat({{delve.map.colCount}}, {{delve.map.cell}}px)">
+        {{#each delve.map.columns}}<span>{{this}}</span>{{/each}}
+      </div>
+      <div class="gddt-map-rows" style="grid-template-rows: repeat({{delve.map.rowCount}}, {{delve.map.cell}}px)">
+        {{#each delve.map.rows}}<span>{{label}}</span>{{/each}}
+      </div>
+      <div class="gddt-map-stage" style="width: {{delve.map.width}}px; height: {{delve.map.height}}px">
+        <svg class="gddt-map-links" width="{{delve.map.width}}" height="{{delve.map.height}}" aria-hidden="true">
+          {{#each delve.map.links}}<line x1="{{x1}}" y1="{{y1}}" x2="{{x2}}" y2="{{y2}}" />{{/each}}
+        </svg>
+        <div class="gddt-map-board" style="grid-template-columns: repeat({{delve.map.colCount}}, {{delve.map.cell}}px); grid-template-rows: repeat({{delve.map.rowCount}}, {{delve.map.cell}}px)">
+          {{#each delve.map.rows}}
+            {{#each cells}}
+            <button type="button" class="{{className}}" data-action="cell" data-col="{{col}}" data-row="{{row}}" {{#if hasZone}}data-index="{{index}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}"{{/if}} {{#unless hasZone}}{{#unless editable}}disabled{{/unless}}{{/unless}} aria-label="{{aria}}">
+              {{#if blightText}}<span class="gddt-cell-blight">{{blightText}}</span>{{/if}}
+              {{#if current}}<span class="gddt-crew-dot" aria-hidden="true"></span>{{/if}}
+            </button>
+            {{/each}}
+          {{/each}}
+        </div>
+      </div>
     </div>
-  </details>
+    <p class="gddt-legend">
+      <span><i class="gddt-swatch is-explored"></i> {{localize "GDDT.GM.LegendExplored"}}</span>
+      <span><i class="gddt-swatch is-current"></i> {{localize "GDDT.GM.LegendCrew"}}</span>
+      <span><i class="gddt-swatch is-reachable"></i> {{localize "GDDT.GM.LegendReachable"}}</span>
+    </p>
 
-  {{#if delve}}
-  <details class="gddt-block" open>
-    <summary>{{delve.name}}</summary>
-    <div class="gddt-grid">
-      <label class="gddt-field">
-        <span>{{localize "GDDT.GM.Name"}}</span>
-        <input type="text" name="delveName" value="{{delve.name}}" autocomplete="off" />
-      </label>
-      <label class="gddt-field">
-        <span>{{localize "GDDT.GM.Class"}}</span>
-        <input type="text" name="delveClass" value="{{delve.delveClass}}" autocomplete="off" />
-      </label>
-      <label class="gddt-field">
-        <span>{{localize "GDDT.GM.Depth"}}</span>
-        <input type="number" name="depth" min="1" max="100" value="{{delve.depth}}" />
-      </label>
-    </div>
-    <p class="gddt-total">{{delve.markerText}}</p>
-    <div class="gddt-actions">
-      <button type="button" data-action="retreat" {{#if delve.atStart}}disabled{{/if}}>{{localize "GDDT.GM.Retreat"}}</button>
-      <button type="button" data-action="advance" {{#if delve.atEnd}}disabled{{/if}}>{{localize "GDDT.GM.Advance"}}</button>
-      <button type="button" data-action="delete">{{localize "GDDT.GM.Delete"}}</button>
-    </div>
-    <p class="gddt-hint">{{localize "GDDT.GM.BlightHint"}}</p>
-    <ol class="gddt-track">
-      {{#each delve.zones}}
-      <li class="gddt-zone {{#if explored}}is-explored{{/if}} {{#if current}}is-current{{/if}}">
-        <strong>{{heading}}</strong>
-        {{#if current}}<span class="gddt-badge">{{localize "GDDT.GM.Current"}}</span>{{/if}}
+    {{#if delve.selected}}
+    <section class="gddt-detail">
+      <input type="hidden" name="zoneIndex" value="{{delve.selected.index}}" />
+      <h3>{{delve.selected.title}}</h3>
+      <div class="gddt-checks">
+        <button type="button" class="gddt-toggle {{#if delve.selected.explored}}is-on{{/if}}" data-action="toggleZone" data-index="{{delve.selected.index}}" data-flag="explored" aria-pressed="{{#if delve.selected.explored}}true{{else}}false{{/if}}"><span aria-hidden="true">{{#if delve.selected.explored}}●{{else}}○{{/if}}</span> {{localize "GDDT.GM.Explored"}} <span class="gddt-toggle-state">{{#if delve.selected.explored}}{{localize "GDDT.GM.On"}}{{else}}{{localize "GDDT.GM.Off"}}{{/if}}</span></button>
+        <button type="button" class="gddt-toggle {{#if delve.selected.revealed}}is-on{{/if}}" data-action="toggleZone" data-index="{{delve.selected.index}}" data-flag="revealed" aria-pressed="{{#if delve.selected.revealed}}true{{else}}false{{/if}}"><span aria-hidden="true">{{#if delve.selected.revealed}}●{{else}}○{{/if}}</span> {{localize "GDDT.GM.Revealed"}} <span class="gddt-toggle-state">{{#if delve.selected.revealed}}{{localize "GDDT.GM.On"}}{{else}}{{localize "GDDT.GM.Off"}}{{/if}}</span></button>
+        <button type="button" class="gddt-toggle {{#if delve.selected.blightRevealed}}is-on{{/if}}" data-action="toggleZone" data-index="{{delve.selected.index}}" data-flag="blightRevealed" aria-pressed="{{#if delve.selected.blightRevealed}}true{{else}}false{{/if}}"><span aria-hidden="true">{{#if delve.selected.blightRevealed}}●{{else}}○{{/if}}</span> {{localize "GDDT.GM.BlightRevealed"}} <span class="gddt-toggle-state">{{#if delve.selected.blightRevealed}}{{localize "GDDT.GM.On"}}{{else}}{{localize "GDDT.GM.Off"}}{{/if}}</span></button>
+      </div>
+      <p class="gddt-hint">{{delve.selected.summary}}</p>
+      <div class="gddt-grid">
         <label class="gddt-field">
           <span>{{localize "GDDT.GM.Label"}}</span>
-          <input type="text" name="zoneLabel-{{index}}" value="{{label}}" autocomplete="off" />
+          <input type="text" name="zoneLabel" value="{{delve.selected.label}}" autocomplete="off" spellcheck="false" />
         </label>
         <label class="gddt-field">
           <span>{{localize "GDDT.GM.Blight"}}</span>
-          <input type="number" name="zoneBlight-{{index}}" min="0" value="{{blight}}" />
+          <input type="number" name="zoneBlight" min="0" value="{{delve.selected.blight}}" />
         </label>
-        <div class="gddt-checks">
-          <button type="button" class="gddt-toggle {{#if isExplored}}is-on{{/if}}" data-action="toggleZone" data-index="{{index}}" data-flag="explored" aria-pressed="{{#if isExplored}}true{{else}}false{{/if}}"><span aria-hidden="true">{{#if isExplored}}●{{else}}○{{/if}}</span> {{localize "GDDT.GM.Explored"}} <span class="gddt-toggle-state">{{#if isExplored}}{{localize "GDDT.GM.On"}}{{else}}{{localize "GDDT.GM.Off"}}{{/if}}</span></button>
-          <button type="button" class="gddt-toggle {{#if isRevealed}}is-on{{/if}}" data-action="toggleZone" data-index="{{index}}" data-flag="revealed" aria-pressed="{{#if isRevealed}}true{{else}}false{{/if}}"><span aria-hidden="true">{{#if isRevealed}}●{{else}}○{{/if}}</span> {{localize "GDDT.GM.Revealed"}} <span class="gddt-toggle-state">{{#if isRevealed}}{{localize "GDDT.GM.On"}}{{else}}{{localize "GDDT.GM.Off"}}{{/if}}</span></button>
-          <button type="button" class="gddt-toggle {{#if isBlightRevealed}}is-on{{/if}}" data-action="toggleZone" data-index="{{index}}" data-flag="blightRevealed" aria-pressed="{{#if isBlightRevealed}}true{{else}}false{{/if}}"><span aria-hidden="true">{{#if isBlightRevealed}}●{{else}}○{{/if}}</span> {{localize "GDDT.GM.BlightRevealed"}} <span class="gddt-toggle-state">{{#if isBlightRevealed}}{{localize "GDDT.GM.On"}}{{else}}{{localize "GDDT.GM.Off"}}{{/if}}</span></button>
-        </div>
-      </li>
-      {{/each}}
-    </ol>
-  </details>
-
-  <details class="gddt-block" open>
-    <summary>{{localize "GDDT.GM.Party"}}</summary>
-    <p class="gddt-hint">{{localize "GDDT.GM.PartyHint"}}</p>
-    <div class="gddt-actions">
-      <button type="button" data-action="useCrew">{{localize "GDDT.GM.UseCrew"}}</button>
-    </div>
-    {{#if delve.noExplorers}}
-    <p class="gddt-hint">{{localize "GDDT.GM.NoExplorers"}}</p>
-    {{else}}
-    <ul class="gddt-list">
-      {{#each delve.explorers}}
-      <li><label><input type="checkbox" name="party" value="{{id}}" {{#if included}}checked{{/if}} /> {{name}}</label></li>
-      {{/each}}
-    </ul>
+      </div>
+      <p class="gddt-hint">{{localize "GDDT.GM.BlightHint"}}</p>
+      {{#if delve.selected.links.length}}
+      <div class="gddt-chips">
+        {{#each delve.selected.links}}
+        <button type="button" class="gddt-chip" data-action="disconnect" data-index="{{index}}" aria-label="{{unlink}}">{{coord}}{{#if label}} {{label}}{{/if}} ×</button>
+        {{/each}}
+      </div>
+      {{/if}}
+      {{#if delve.selected.unlinked.length}}
+      <div class="gddt-actions">
+        <label class="gddt-field">
+          <span>{{localize "GDDT.GM.ConnectTo"}}</span>
+          <select name="connectTarget">
+            {{#each delve.selected.unlinked}}
+            <option value="{{index}}">{{coord}}{{#if label}} {{label}}{{/if}}</option>
+            {{/each}}
+          </select>
+        </label>
+        <button type="button" data-action="connect">{{localize "GDDT.GM.Connect"}}</button>
+      </div>
+      {{/if}}
+      <div class="gddt-actions">
+        {{#if delve.selected.canJump}}
+        <button type="button" data-action="jump" data-index="{{delve.selected.index}}">{{localize "GDDT.GM.Jump"}}</button>
+        {{/if}}
+        {{#if delve.selected.canRemove}}
+        <button type="button" data-action="removeZone" data-index="{{delve.selected.index}}">{{localize "GDDT.GM.RemoveZone"}}</button>
+        {{/if}}
+      </div>
+    </section>
     {{/if}}
-  </details>
+
+    <section class="gddt-detail">
+      <h3>{{localize "GDDT.GM.MoveCrewTo"}}</h3>
+      {{#if delve.hasMoves}}
+      <div class="gddt-actions">
+        {{#each delve.moves}}
+        <button type="button" class="gddt-move" data-action="moveTo" data-index="{{index}}">{{arrow}} {{coord}}{{#if label}} {{label}}{{/if}}</button>
+        {{/each}}
+        {{#if delve.back}}
+        <button type="button" class="gddt-back" data-action="back">← {{delve.back.label}}</button>
+        {{/if}}
+      </div>
+      {{else}}
+      <p class="gddt-hint">{{localize "GDDT.GM.NoMoves"}}</p>
+      {{/if}}
+    </section>
+    {{else}}
+    <p class="gddt-hint">{{localize "GDDT.GM.EmptyDelve"}}</p>
+    <div class="gddt-actions">
+      <button type="button" data-action="tab" data-tab="setup">{{localize "GDDT.GM.OpenSetup"}}</button>
+    </div>
+    {{/if}}
+  </div>
   {{/if}}
 
-  <details class="gddt-block" open>
-    <summary>{{localize "GDDT.GM.Request"}}</summary>
-    <p class="gddt-hint">{{localize "GDDT.GM.RequestHint"}}</p>
-    {{#if request}}
-    <p class="gddt-total">{{localize "GDDT.Supply.Requested"}} <strong>{{request.requested}}</strong></p>
-    <p>{{localize "GDDT.Supply.Spent"}} <strong>{{request.groupSpent}}</strong></p>
-    <p class="{{#if request.groupShortfall}}gddt-warn{{/if}}">{{localize "GDDT.Supply.StillShort"}} <strong>{{request.groupShortfall}}</strong></p>
-    {{#if request.hasLines}}
-    <ul class="gddt-list">
-      {{#each request.lines}}<li>{{this}}</li>{{/each}}
-    </ul>
+  {{#if tabSupply}}
+  <div class="gddt-tab" role="tabpanel">
+    <section class="gddt-section">
+      <h3>{{localize "GDDT.GM.Request"}}</h3>
+      <p class="gddt-hint">{{localize "GDDT.GM.RequestHint"}}</p>
+      {{#if request}}
+      <div class="gddt-request-head">
+        <p class="gddt-total">{{localize "GDDT.Supply.Requested"}} <strong>{{request.requested}}</strong></p>
+        {{#if request.covered}}<span class="gddt-covered">{{localize "GDDT.GM.Covered"}} ✓</span>{{/if}}
+      </div>
+      <div class="gddt-meter" role="meter" aria-valuemin="0" aria-valuemax="{{request.requested}}" aria-valuenow="{{request.groupSpent}}">
+        <span style="width: {{request.percent}}%"></span>
+      </div>
+      <p>{{localize "GDDT.Supply.Spent"}} <strong>{{request.groupSpent}}</strong></p>
+      <p class="{{#if request.groupShortfall}}gddt-warn{{/if}}">{{localize "GDDT.Supply.StillShort"}} <strong>{{request.groupShortfall}}</strong></p>
+      {{#if request.hasLines}}
+      <ul class="gddt-list">
+        {{#each request.lines}}<li>{{this}}</li>{{/each}}
+      </ul>
+      {{/if}}
+      {{#if request.isOpen}}
+      <p class="gddt-hint">{{localize "GDDT.GM.SpendHint"}}</p>
+      {{#each recordActors}}
+      <div class="gddt-actions">
+        <label class="gddt-field">
+          <span>{{name}}</span>
+          <input type="number" name="spend-{{id}}" min="1" step="1" value="{{suggested}}" />
+        </label>
+        <button type="button" data-action="spendFor" data-actor-id="{{id}}">{{localize "GDDT.GM.SpendFor"}}</button>
+      </div>
+      {{/each}}
+      <div class="gddt-actions">
+        <button type="button" data-action="closeRequest">{{localize "GDDT.GM.CloseRequest"}}</button>
+      </div>
+      {{/if}}
+      {{else}}
+      <p class="gddt-hint">{{localize "GDDT.GM.NoRequest"}}</p>
+      {{/if}}
+    </section>
+    <section class="gddt-section">
+      <h3>{{localize "GDDT.GM.AskFor"}}</h3>
+      <div class="gddt-inline">
+        <label class="gddt-field">
+          <span>{{localize "GDDT.GM.RequestAmount"}}</span>
+          <input type="number" name="requestAmount" min="1" value="1" />
+        </label>
+        <span class="gddt-inline-word">{{localize "GDDT.GM.SupplyWord"}}</span>
+        <button type="button" data-action="ask">{{localize "GDDT.GM.SendRequest"}}</button>
+      </div>
+    </section>
+    <section class="gddt-section">
+      <h3>{{localize "GDDT.GM.Record"}}</h3>
+      <p class="gddt-hint">{{localize "GDDT.GM.RecordHint"}}</p>
+      <div class="gddt-inline">
+        <label class="gddt-field">
+          <span>{{localize "GDDT.GM.Name"}}</span>
+          <select name="recordActorId">
+            {{#each recordActors}}
+            <option value="{{id}}">{{name}}</option>
+            {{/each}}
+          </select>
+        </label>
+        <label class="gddt-field">
+          <span>{{localize "GDDT.GM.RecordAmount"}}</span>
+          <input type="number" name="recordAmount" min="0" value="0" />
+        </label>
+        <button type="button" data-action="record">{{localize "GDDT.GM.Record"}}</button>
+      </div>
+    </section>
+  </div>
+  {{/if}}
+
+  {{#if tabCrew}}
+  <div class="gddt-tab" role="tabpanel">
+    {{#if delve}}
+    <section class="gddt-section">
+      <h3>{{localize "GDDT.GM.Party"}}</h3>
+      <p class="gddt-hint">{{localize "GDDT.GM.PartyHint"}}</p>
+      {{#if delve.noExplorers}}
+      <p class="gddt-hint">{{localize "GDDT.GM.NoExplorers"}}</p>
+      {{else}}
+      <ul class="gddt-party">
+        {{#each delve.explorers}}
+        <li>
+          <label><input type="checkbox" name="party" value="{{id}}" {{#if included}}checked{{/if}} /> {{name}}</label>
+          <span class="gddt-hope {{#if empty}}gddt-warn{{/if}}">{{text}}
+            {{#if dots.length}}
+            <span class="gddt-dots" aria-hidden="true">{{#each dots}}<i class="{{#if filled}}is-full{{/if}}"></i>{{/each}}</span>
+            {{/if}}
+          </span>
+        </li>
+        {{/each}}
+      </ul>
+      {{/if}}
+    </section>
     {{/if}}
-    {{#if request.isOpen}}
-    <p class="gddt-hint">{{localize "GDDT.GM.SpendHint"}}</p>
-    {{#each recordActors}}
-    <div class="gddt-actions">
+    <section class="gddt-section">
+      <h3>{{localize "GDDT.GM.Crew"}}</h3>
       <label class="gddt-field">
-        <span>{{name}}</span>
-        <input type="number" name="spend-{{id}}" min="1" step="1" value="{{suggested}}" />
-      </label>
-      <button type="button" data-action="spendFor" data-actor-id="{{id}}">{{localize "GDDT.GM.SpendFor"}}</button>
-    </div>
-    {{/each}}
-    <div class="gddt-actions">
-      <button type="button" data-action="closeRequest">{{localize "GDDT.GM.CloseRequest"}}</button>
-    </div>
-    {{/if}}
-    {{else}}
-    <p class="gddt-hint">{{localize "GDDT.GM.NoRequest"}}</p>
-    {{/if}}
-    <div class="gddt-grid">
-      <label class="gddt-field">
-        <span>{{localize "GDDT.GM.RequestAmount"}}</span>
-        <input type="number" name="requestAmount" min="1" value="1" />
-      </label>
-    </div>
-    <div class="gddt-actions">
-      <button type="button" data-action="ask">{{localize "GDDT.GM.Ask"}}</button>
-    </div>
-    <h3>{{localize "GDDT.GM.Record"}}</h3>
-    <p class="gddt-hint">{{localize "GDDT.GM.RecordHint"}}</p>
-    <div class="gddt-grid">
-      <label class="gddt-field">
-        <span>{{localize "GDDT.GM.Name"}}</span>
-        <select name="recordActorId">
-          {{#each recordActors}}
-          <option value="{{id}}">{{name}}</option>
+        <span>{{localize "GDDT.GM.CrewPick"}}</span>
+        <select name="crewId">
+          <option value="">{{localize "GDDT.GM.NoCrew"}}</option>
+          {{#each crews}}
+          <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
           {{/each}}
         </select>
       </label>
+      {{#if crewChosen}}
+      <p class="gddt-total">{{crewName}} <strong>{{supplyTotal}}</strong> {{localize "GDDT.GM.SupplyWord"}}</p>
+      {{#if hasMembers}}
+      <ul class="gddt-list">
+        {{#each members}}<li>{{this}}</li>{{/each}}
+      </ul>
+      {{/if}}
+      {{else}}
+      <p class="gddt-hint">{{localize "GDDT.GM.CrewMissing"}}</p>
+      {{/if}}
+      {{#if delve}}
+      <div class="gddt-actions">
+        <button type="button" data-action="useCrew">{{localize "GDDT.GM.UseCrew"}}</button>
+      </div>
+      {{/if}}
+      {{#unless hasHopes}}
+      <p class="gddt-hint">{{localize "GDDT.GM.HopeEmpty"}}</p>
+      {{/unless}}
+    </section>
+  </div>
+  {{/if}}
+
+  {{#if tabSetup}}
+  <div class="gddt-tab" role="tabpanel">
+    <section class="gddt-section">
+      <h3>{{localize "GDDT.GM.Delves"}}</h3>
       <label class="gddt-field">
-        <span>{{localize "GDDT.GM.RecordAmount"}}</span>
-        <input type="number" name="recordAmount" min="0" value="0" />
+        <span>{{localize "GDDT.GM.Load"}}</span>
+        <select name="activeDelveId">
+          <option value="">{{localize "GDDT.GM.NoDelve"}}</option>
+          {{#each delves}}
+          <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+          {{/each}}
+        </select>
       </label>
-    </div>
-    <div class="gddt-actions">
-      <button type="button" data-action="record">{{localize "GDDT.GM.Record"}}</button>
-    </div>
-  </details>
+      {{#if delve}}
+      <p class="gddt-hint">{{delve.zoneCount}}</p>
+      <div class="gddt-grid">
+        <label class="gddt-field">
+          <span>{{localize "GDDT.GM.Name"}}</span>
+          <input type="text" name="delveName" value="{{delve.name}}" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="gddt-field">
+          <span>{{localize "GDDT.GM.Class"}}</span>
+          <input type="text" name="delveClass" value="{{delve.delveClass}}" autocomplete="off" spellcheck="false" />
+        </label>
+      </div>
+      <p class="gddt-hint">{{localize "GDDT.GM.ClassHint"}}</p>
+      <div class="gddt-actions">
+        <button type="button" data-action="delete">{{localize "GDDT.GM.Delete"}}</button>
+      </div>
+      {{/if}}
+    </section>
+    <section class="gddt-section">
+      <h3>{{localize "GDDT.GM.NewDelve"}}</h3>
+      <div class="gddt-grid">
+        <label class="gddt-field">
+          <span>{{localize "GDDT.GM.Name"}}</span>
+          <input type="text" name="newName" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="gddt-field">
+          <span>{{localize "GDDT.GM.Class"}}</span>
+          <input type="text" name="newClass" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="gddt-field">
+          <span>{{localize "GDDT.GM.Depth"}}</span>
+          <input type="number" name="newDepth" min="1" max="100" value="4" />
+        </label>
+      </div>
+      <p class="gddt-hint">{{localize "GDDT.GM.ClassHint"}}</p>
+      <p class="gddt-hint">{{localize "GDDT.GM.DepthHint"}}</p>
+      <div class="gddt-actions">
+        <button type="button" data-action="create">{{localize "GDDT.GM.Create"}}</button>
+      </div>
+    </section>
+  </div>
+  {{/if}}
 </section>

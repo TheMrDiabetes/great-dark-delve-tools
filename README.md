@@ -40,26 +40,31 @@ The system itself is GPL-3. This module does not copy its files. It uses Foundry
 
 Open the world. On the left-hand controls, choose the **Tokens** tool, then the **route** icon labeled **Delve tools**.
 
-1. Pick the crew sheet. The supply total is the one that sheet already calculates from the explorers in its roles. Hope for those explorers is listed under it.
-2. Start a delve with a name, a class label of your own, and how many zones deep it goes. The first zone starts explored so the crew has somewhere to stand. The rest start hidden.
-3. On each zone, type a blight level when you know it. Leave it blank if you do not. Tick **Show zone to players** or **Show blight to players** when you want them to see something they have not walked into yet.
-4. The party starts as the explorers on the crew sheet. Change the ticks if someone stays behind. Blight rolls go to the ticked explorers.
-5. **Advance** or **Retreat**. The zone the crew enters is marked explored. A chat card records the move. If the highest blight you entered on the ground they just crossed is above zero, each affected player is asked to roll blight armor in the official dialog. If a player is offline, the prompt comes to you.
-6. To ask for supply, type a number and choose **Ask the crew**. Each player gets a window, offers an amount, and their Supply item is reduced. The panel shows a running total and what is still short. If someone offers more than they have, only what they have is taken and the rest is marked short. **Close request** when you are done. Another chat card records the result.
+The panel keeps the tab you picked when it refreshes. A strip across the top shows the delve name, the crew's grid coordinate, the crew's supply, and the party's Hope added together.
 
-**Record a claim** spends an explorer's supply without a player at the keyboard. Use it when you are testing, or when someone has stepped away.
+1. On **Setup**, start a delve with a name, a class label of your own, and how many zones to lay out in a column. The first zone starts explored so the crew has somewhere to stand. The rest start hidden, each connected to the next. Load, rename, or delete a delve from the same tab.
+2. On **Crew**, pick the crew sheet. The supply total is the one that sheet already calculates. Tick the explorers who are on the delve. Blight rolls and the Hope list use those ticks. **Use crew roster** copies the crew sheet's roles.
+3. On **Delve**, the map is a letter-and-number grid. Explored zones are filled in. The crew's zone is highlighted. In **Move crew**, zones connected to the crew are dashed: click one, or use the button under the map, and the crew walks there. The zone they enter is marked explored. **Back** retraces the path they actually walked.
+4. **Edit zones** to click an empty square and add a zone. A new zone links to the zones directly beside it (not diagonally). Select a zone to type its label and blight, to connect or disconnect another zone, or to remove it. **Reveal** clicks a zone to show or hide it on the player map. **Show blight to players** is a separate toggle, for blight on ground the crew has not explored.
+5. Leave blight blank until you decide it. Zero means you entered no blight. A blank is not the same as zero.
+6. A chat card names each step by its coordinate and label. If the blight on the zone they just entered is above zero, each affected player is asked to roll blight armor in the official dialog. If a player is offline, the prompt comes to you. A jump (a move to a zone that is not connected) uses the blight on the zone they enter, not the zones they skipped.
+7. On **Supply**, type a number and choose **Send request**. Each player gets a window, offers an amount, and their Supply item is reduced. The bar fills as claims come in. If someone offers more than they have, only what they have is taken and the rest is marked short. **Close request** when you are done. Another chat card records the result.
+
+**Record** spends an explorer's supply without a player at the keyboard. Use it when you are testing, or when someone has stepped away. While a request is open, each explorer also has a **Spend** button for the same thing.
 
 The eye icon in the window's header opens the same view the players see.
+
+A delve saved by version 0.1.0 has no map. Opening one lays its zones down column A, each connected to the next, and keeps the crew's place, the labels, the blight, and what players were allowed to see.
 
 ## For players
 
 Use the same **route** icon under **Tokens**. The window is read-only.
 
-You see the zones the crew has explored, plus any zone the GM has chosen to reveal. You do not see later zones, and you do not see a blight level until that ground is explored or the GM reveals it. You see the crew's supply total and your own Hope, not anyone else's.
+You see the same kind of grid the GM uses, but only the zones the crew has explored and any zone the GM has chosen to reveal. Lines are drawn only between those zones. An unexplored branch is not drawn, and its name is not sent to your screen. You do not see a blight level until that ground is explored or the GM reveals it. You see where the crew is, the path they have walked, the crew's supply total, and your own Hope, not anyone else's.
 
 When the GM asks for supply, a prompt opens on its own. Offer an amount, or offer nothing. The tally updates as other people claim. Your official Supply item is what gets spent.
 
-When the crew crosses blight, you get a yes/no prompt and then the system's blight armor roll, with the level already filled in. You can still change that number before you roll.
+When the crew enters blight, you get a yes/no prompt and then the system's blight armor roll, with the level already filled in. You can still change that number before you roll.
 
 ## What this module does not do
 
@@ -78,12 +83,19 @@ The module exposes a small console hook after the world is ready. Open the brows
 const api = game.modules.get("great-dark-delve-tools").api;
 await api.startDelve({ name: "Smoke test", depth: 3 });
 await api.advance();
-await api.retreat();
+await api.addZone({ col: 1, row: 2, label: "Side" });
+await api.moveTo("B2");
+await api.back();
+await api.disconnect("A2", "A3");
+await api.jumpTo("A3");
+await api.connect("A2", "B2");
 await api.requestSupply(4);
 api.getState();
 ```
 
-`startDelve`, `advance`, `retreat`, and `requestSupply` are for a GM. `advance` and `retreat` post the same chat card as the buttons. If the ground you enter has no blight level, the card says "Blight crossed: none". A GM's `getState()` is the saved delve. A player's `getState()` is only the revealed snapshot.
+`startDelve`, `advance`, `retreat`, `back`, `moveTo`, `jumpTo`, `addZone`, `removeZone`, `connect`, `disconnect`, and `requestSupply` are for a GM. `advance` walks the only connection that leads onward. If two or more do, it refuses and lists them, and you choose with `moveTo`. `retreat` and `back` retrace the path the crew walked. `moveTo` and `jumpTo` take a coordinate (`"B3"`), a zone id, or an index. `addZone` links the new square to zones directly beside it. `connect` and `disconnect` take two targets.
+
+Moves post the same chat card as the buttons. The card names the zone by its coordinate and, when you typed one, its label. If that zone has no blight level, the card says "Blight crossed: none". A GM's `getState()` is the saved delve. A player's `getState()` is only the revealed snapshot: hidden zones, their coordinates, their labels, and their blight are not in it.
 
 Reload the world after installing a new build so this hook is current. The version in Setup should read `0.1.0`.
 

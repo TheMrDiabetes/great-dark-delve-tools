@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- The GM panel is a tabbed window with a status strip: delve name, crew coordinate, crew supply, and party Hope. The tabs are Delve, Supply, Crew, and Setup, and the selected tab stays put when the panel re-renders.
+- Zones sit on a letter-and-number grid. Each zone connects to other zones. The GM can add and remove zones, and connect or disconnect them. A new zone links to the zones directly beside it.
+- The crew walks to a connected zone, or jumps to one that is not connected. Back retraces the path they walked. Entering a zone marks it explored and asks for blight armor at the blight on that zone.
+- The player window is the same grid, read-only. It draws only explored or revealed zones, and only the paths between those zones.
+- The console hook can `moveTo`, `jumpTo`, `back`, `addZone`, `removeZone`, `connect`, and `disconnect`. `advance` follows the single onward connection.
+
+### Changed
+
+- A delve saved by 0.1.0, which had no grid, opens as one column. Each zone connects to the next. The crew's place, labels, blight, and reveal flags are kept.
+- Chat cards for a move name the zone by its grid coordinate and label.
+- `npm test` runs the test files by name, so the command works when the test runner does not walk a directory path.
+
 ## [0.1.0] - 2026-12-06
 
 First stable release. It collects the beta.1 through beta.4 work.

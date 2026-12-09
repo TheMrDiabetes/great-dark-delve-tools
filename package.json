@@ -5,9 +5,9 @@
   "type": "module",
   "description": "Development tools for the Foundry module. The package Foundry installs is module.json.",
   "scripts": {
-    "test": "node --test tests/",
+    "test": "node --test tests/*.test.mjs",
     "lint": "eslint scripts tests",
-    "check": "node --test tests/ && node --check scripts/module.mjs"
+    "check": "node --test tests/*.test.mjs && node --check scripts/module.mjs"
   },
   "devDependencies": {
     "eslint": "^9.39.1"
