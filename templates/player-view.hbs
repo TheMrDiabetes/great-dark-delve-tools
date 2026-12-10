@@ -1,29 +1,65 @@
-<section class="gddt-window">
-  <p class="gddt-hint">{{localize "GDDT.Player.Intro"}}</p>
+<section class="gddt-window gddt-shell">
+  <header class="gddt-status">
+    <div class="gddt-stat">
+      <span class="gddt-stat-k">{{localize "GDDT.GM.StatDelve"}}</span>
+      <span class="gddt-stat-v">{{status.delve}}</span>
+      {{#if status.delveNote}}<span class="gddt-stat-s">{{status.delveNote}}</span>{{/if}}
+    </div>
+    <div class="gddt-stat">
+      <span class="gddt-stat-k">{{localize "GDDT.Player.CrewAt"}}</span>
+      <span class="gddt-stat-v">{{status.position}}</span>
+      {{#if status.positionNote}}<span class="gddt-stat-s">{{status.positionNote}}</span>{{/if}}
+    </div>
+    <div class="gddt-stat">
+      <span class="gddt-stat-k">{{localize "GDDT.Player.Supply"}}</span>
+      <span class="gddt-stat-v">{{status.supply}}</span>
+    </div>
+    <div class="gddt-stat">
+      <span class="gddt-stat-k">{{localize "GDDT.Player.MyHope"}}</span>
+      <span class="gddt-stat-v">{{status.hope}}
+        {{#if status.dots.length}}
+        <span class="gddt-dots" aria-hidden="true">{{#each status.dots}}<i class="{{#if filled}}is-full{{/if}}"></i>{{/each}}</span>
+        {{/if}}
+      </span>
+      {{#if status.hopeNote}}<span class="gddt-stat-s">{{status.hopeNote}}</span>{{/if}}
+    </div>
+  </header>
 
-  <details class="gddt-block" open>
-    <summary>{{localize "GDDT.Player.Supply"}}</summary>
-    <p class="gddt-total"><strong>{{supplyTotal}}</strong></p>
-  </details>
-
-  <details class="gddt-block" open>
-    <summary>{{localize "GDDT.Player.Hope"}}</summary>
-    {{#if hasCharacter}}
-    {{#each hopes}}
-    <p class="{{#if empty}}gddt-warn{{/if}}">{{line}}</p>
-    {{/each}}
-    {{else}}
-    <p class="gddt-hint">{{localize "GDDT.Player.NoCharacter"}}</p>
-    {{/if}}
-  </details>
-
+  <div class="gddt-body">
   {{#if delve}}
-  <details class="gddt-block" open>
-    <summary>{{delve.name}}</summary>
-    {{#if delve.classLine}}<p>{{delve.classLine}}</p>{{/if}}
-    <h3>{{localize "GDDT.Player.Path"}}</h3>
+    {{#if delve.map}}
+    <div class="gddt-map" style="--gddt-cell: {{delve.map.cell}}px">
+      <div class="gddt-map-corner"></div>
+      <div class="gddt-map-cols" style="width: {{delve.map.width}}px; grid-template-columns: repeat({{delve.map.colCount}}, {{delve.map.cell}}px)">
+        {{#each delve.map.columns}}<span>{{this}}</span>{{/each}}
+      </div>
+      <div class="gddt-map-rows" style="grid-template-rows: repeat({{delve.map.rowCount}}, {{delve.map.cell}}px)">
+        {{#each delve.map.rows}}<span>{{label}}</span>{{/each}}
+      </div>
+      <div class="gddt-map-stage" style="width: {{delve.map.width}}px; height: {{delve.map.height}}px">
+        <svg class="gddt-map-links" width="{{delve.map.width}}" height="{{delve.map.height}}" aria-hidden="true">
+          {{#each delve.map.links}}<line x1="{{x1}}" y1="{{y1}}" x2="{{x2}}" y2="{{y2}}" />{{/each}}
+        </svg>
+        <div class="gddt-map-board" style="grid-template-columns: repeat({{delve.map.colCount}}, {{delve.map.cell}}px); grid-template-rows: repeat({{delve.map.rowCount}}, {{delve.map.cell}}px)">
+          {{#each delve.map.rows}}
+            {{#each cells}}
+            <div class="{{className}}" {{#if hasZone}}role="img" aria-label="{{aria}}"{{else}}aria-hidden="true"{{/if}}>
+              {{#if blightText}}<span class="gddt-cell-blight">{{blightText}}</span>{{/if}}
+              {{#if current}}<span class="gddt-crew-dot" aria-hidden="true"></span>{{/if}}
+            </div>
+            {{/each}}
+          {{/each}}
+        </div>
+      </div>
+    </div>
+    <p class="gddt-legend">
+      <span><i class="gddt-swatch is-explored"></i> {{localize "GDDT.Player.LegendExplored"}}</span>
+      <span><i class="gddt-swatch is-current"></i> {{localize "GDDT.Player.LegendCrew"}}</span>
+      <span>{{localize "GDDT.Player.LegendHidden"}}</span>
+    </p>
+    {{else}}
     <ol class="gddt-track">
-      {{#each delve.zones}}
+      {{#each delve.legacy}}
       <li class="gddt-zone {{#if explored}}is-explored{{/if}} {{#if current}}is-current{{/if}}">
         <strong>{{stepLabel}}</strong>
         {{#if current}}<span class="gddt-badge">{{localize "GDDT.Player.Here"}}</span>{{/if}}
@@ -32,14 +68,31 @@
       </li>
       {{/each}}
     </ol>
-  </details>
+    {{/if}}
+    {{#if delve.hasPath}}
+    <p class="gddt-path"><strong>{{localize "GDDT.Player.PathSoFar"}}</strong> {{delve.pathText}}</p>
+    {{/if}}
   {{else}}
   <p class="gddt-hint">{{localize "GDDT.Player.NoDelve"}}</p>
   {{/if}}
 
+  {{#if hasCharacter}}
+  <section class="gddt-section">
+    <h3>{{localize "GDDT.Player.OwnedExplorers"}}</h3>
+    <p class="gddt-hint">{{localize "GDDT.Player.OwnedHint"}}</p>
+    {{#each hopes}}
+    <p class="{{#if empty}}gddt-warn{{/if}}">{{line}}</p>
+    {{/each}}
+  </section>
+  {{else}}
+    {{#unless hasCharacter}}
+    <p class="gddt-hint">{{localize "GDDT.Player.NoCharacter"}}</p>
+    {{/unless}}
+  {{/if}}
+
   {{#if requestOpen}}
-  <details class="gddt-block" open>
-    <summary>{{localize "GDDT.Player.Request"}}</summary>
+  <section class="gddt-section">
+    <h3>{{localize "GDDT.Player.Request"}}</h3>
     <p>{{localize "GDDT.Supply.Requested"}} <strong>{{requested}}</strong></p>
     <p>{{localize "GDDT.Supply.Spent"}} <strong>{{groupSpent}}</strong></p>
     <p class="{{#if groupShortfall}}gddt-warn{{/if}}">{{localize "GDDT.Supply.StillShort"}} <strong>{{groupShortfall}}</strong></p>
@@ -48,6 +101,7 @@
       <button type="button" data-action="offer">{{localize "GDDT.Player.Offer"}}</button>
     </div>
     {{/if}}
-  </details>
+  </section>
   {{/if}}
+  </div>
 </section>

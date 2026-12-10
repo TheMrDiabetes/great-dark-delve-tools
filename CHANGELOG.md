@@ -5,6 +5,33 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- The GM panel is a tabbed window with a status strip: delve name, crew coordinate, crew supply, and party Hope. The tabs are Delve, Supply, Crew, and Setup, and the selected tab stays put when the panel re-renders.
+- Zones sit on a letter-and-number grid. Each zone connects to other zones. The GM can add and remove zones, and connect or disconnect them. A new zone links to the zones directly beside it.
+- The crew walks to a connected zone, or jumps to one that is not connected. Back retraces the path they walked. Entering a zone marks it explored and asks for blight armor at the blight on that zone.
+- The player window is the same grid, read-only. It draws only explored or revealed zones, and only the paths between those zones.
+- The console hook can `moveTo`, `jumpTo`, `back`, `addZone`, `removeZone`, `connect`, and `disconnect`. `advance` follows the single onward connection.
+
+### Changed
+
+- A delve saved by 0.1.0, which had no grid, opens as one column. Each zone connects to the next. The crew's place, labels, blight, and reveal flags are kept.
+- Chat cards for a move name the zone by its grid coordinate and label.
+- `npm test` runs the test files by name, so the command works when the test runner does not walk a directory path.
+
+### Fixed
+
+- The Delve, Supply, Crew, and Setup buttons use their own click action. Foundry's built-in tab action was taking the click and then refusing it, because these buttons are not a Foundry tab group.
+- The GM panel and the player window keep the size you set. Closing and opening them again uses that size, shrunk only when the browser is smaller than it.
+- The panel fits on the screen at first open, the status strip stays put while the rest scrolls, and the map is short enough that the move buttons and the supply record section can be reached.
+- A delve that is still one column no longer draws an empty column beside it. Empty squares for adding a zone appear while Edit zones is on.
+- The player window's Hope strip is the explorer assigned to you, shown as value and maximum. Other explorers that same account owns are listed under their own heading.
+- After a resize, the sheet fills the window. Foundry leaves a pixel height on the inner content from the first open, and the frame then changes around it, which left an empty band under the form.
+- The status strip and tabs stay in place without `position: sticky`. With hardware acceleration off, that sticky header painted a black rectangle under the window. Only the tab body scrolls. The player window uses the same arrangement.
+- The zone map keeps its height inside the scrolling tab. The tab is a column, and the map's overflow made its minimum height zero, so the layout crushed the grid. The blocks in each tab, and in the player window, no longer shrink.
+
 ## [0.1.0] - 2026-12-06
 
 First stable release. It collects the beta.1 through beta.4 work.

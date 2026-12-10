@@ -4,7 +4,13 @@
  * Foundry syncs the journal flag to other GMs and the setting to everyone.
  */
 
-import { JOURNAL_ROLE, MODULE_ID, SETTING_PUBLIC } from "./constants.mjs";
+import {
+  JOURNAL_ROLE,
+  MODULE_ID,
+  SETTING_GM_POSITION,
+  SETTING_PLAYER_POSITION,
+  SETTING_PUBLIC,
+} from "./constants.mjs";
 import { crewSupplyTotal } from "./system.mjs";
 import { normalizeState, projectState } from "./model.mjs";
 
@@ -32,6 +38,14 @@ export function registerSettings() {
       for (const listener of listeners) listener();
     },
   });
+  for (const key of [SETTING_GM_POSITION, SETTING_PLAYER_POSITION]) {
+    game.settings.register(MODULE_ID, key, {
+      scope: "client",
+      config: false,
+      type: Object,
+      default: {},
+    });
+  }
 }
 
 /**
