@@ -9,24 +9,35 @@
   display: flex;
   flex-direction: column;
   min-width: 280px;
+  overflow: hidden;
 }
 
 .application.gddt .window-header {
   flex: 0 0 auto;
 }
 
-.gddt .window-content {
-  overflow-x: hidden;
-  overflow-y: auto;
+/* Foundry writes a pixel height onto .window-content when the window is
+   first placed. After a resize that height stays put, so the frame grows
+   or shrinks around a sheet that does not, and the app background shows
+   as an empty band. Flex fills whatever height the frame has now. */
+.application.gddt > .window-content {
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
+  height: auto !important;
   min-height: 0;
+  overflow: hidden;
   padding: 0;
 }
 
 .gddt-window {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 0.75rem;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: 0.75rem 0.85rem 1rem;
 }
 

@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The panel fits on the screen at first open, the status strip stays put while the rest scrolls, and the map is short enough that the move buttons and the supply record section can be reached.
 - A delve that is still one column no longer draws an empty column beside it. Empty squares for adding a zone appear while Edit zones is on.
 - The player window's Hope strip is the explorer assigned to you, shown as value and maximum. Other explorers that same account owns are listed under their own heading.
+- After a resize, the sheet fills the window. Foundry leaves a pixel height on the inner content from the first open, and the frame then changes around it, which left an empty band under the form.
 
 ## [0.1.0] - 2026-12-06
 
