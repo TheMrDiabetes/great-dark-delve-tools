@@ -151,6 +151,17 @@
   padding: 0.65rem 0.85rem 1rem;
 }
 
+/* The tab is a column flex box so it can scroll. A child with overflow
+   other than visible, such as the map, otherwise has a minimum height of
+   0 and gets crushed so the rest of the tab fits. Keep each block at its
+   own height and let the tab scroll instead. */
+.gddt-tab > *,
+.gddt-body > *,
+.gddt-section > *,
+.gddt-detail > * {
+  flex-shrink: 0;
+}
+
 .gddt-section + .gddt-section,
 .gddt-detail {
   margin-top: 0.35rem;

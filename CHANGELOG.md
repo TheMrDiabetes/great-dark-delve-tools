@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The player window's Hope strip is the explorer assigned to you, shown as value and maximum. Other explorers that same account owns are listed under their own heading.
 - After a resize, the sheet fills the window. Foundry leaves a pixel height on the inner content from the first open, and the frame then changes around it, which left an empty band under the form.
 - The status strip and tabs stay in place without `position: sticky`. With hardware acceleration off, that sticky header painted a black rectangle under the window. Only the tab body scrolls. The player window uses the same arrangement.
+- The zone map keeps its height inside the scrolling tab. The tab is a column, and the map's overflow made its minimum height zero, so the layout crushed the grid. The blocks in each tab, and in the player window, no longer shrink.
 
 ## [0.1.0] - 2026-12-06
 
