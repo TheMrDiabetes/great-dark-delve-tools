@@ -130,6 +130,8 @@
       "Offer": "Offer supply",
       "Request": "Supply request",
       "MyHope": "My Hope",
+      "OwnedExplorers": "Explorers you own",
+      "OwnedHint": "My Hope is the explorer assigned to you. The others are explorers this account also owns.",
       "CrewAt": "Crew is at",
       "PathSoFar": "Path so far",
       "PathJoin": " → ",

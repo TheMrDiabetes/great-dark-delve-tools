@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { placePanel } from "../scripts/ui.mjs";
 import {
   addZone,
   advanceDelve,
@@ -366,6 +367,28 @@ test("depth edits keep entered zones and clamp the marker", () => {
 
   assert.equal(resizeDepth(delve, 0).depth, 1);
   assert.equal(resizeDepth(delve, 500).depth, 100);
+});
+
+test("a saved window size is kept, and only shrinks when the browser is smaller", () => {
+  const desktop = { width: 1400, height: 900 };
+  const preferred = { width: 680, height: 680 };
+  assert.deepEqual(placePanel(null, preferred, desktop), { width: 680, height: 680 });
+  const saved = placePanel({ width: 700, height: 600, left: 20, top: 40 }, preferred, desktop);
+  assert.equal(saved.width, 700);
+  assert.equal(saved.height, 600);
+  assert.equal(saved.left, 20);
+  assert.equal(saved.top, 40);
+  const narrow = placePanel({ width: 640, height: 700 }, preferred, { width: 447, height: 900 });
+  assert.equal(narrow.width, 447);
+  assert.equal(narrow.height, 700);
+});
+
+test("a straight column does not invent an empty column beside it", () => {
+  const delve = sampleDelve();
+  const grid = layoutGrid(delve.zones, { pad: 0, currentIndex: 0 });
+  assert.deepEqual(grid.columns, ["A"]);
+  assert.equal(grid.columns.includes("B"), false);
+  assert.deepEqual(grid.rows.map((row) => row.label), ["1", "2", "3", "4"]);
 });
 
 test("the map draws a link only between zones it was given", () => {

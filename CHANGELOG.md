@@ -21,6 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Chat cards for a move name the zone by its grid coordinate and label.
 - `npm test` runs the test files by name, so the command works when the test runner does not walk a directory path.
 
+### Fixed
+
+- The Delve, Supply, Crew, and Setup buttons use their own click action. Foundry's built-in tab action was taking the click and then refusing it, because these buttons are not a Foundry tab group.
+- The GM panel and the player window keep the size you set. Closing and opening them again uses that size, shrunk only when the browser is smaller than it.
+- The panel fits on the screen at first open, the status strip stays put while the rest scrolls, and the map is short enough that the move buttons and the supply record section can be reached.
+- A delve that is still one column no longer draws an empty column beside it. Empty squares for adding a zone appear while Edit zones is on.
+- The player window's Hope strip is the explorer assigned to you, shown as value and maximum. Other explorers that same account owns are listed under their own heading.
+
 ## [0.1.0] - 2026-12-06
 
 First stable release. It collects the beta.1 through beta.4 work.

@@ -34,12 +34,15 @@ import {
   readHope,
   resolveCrew,
 } from "../system.mjs";
+import { SETTING_GM_POSITION } from "../constants.mjs";
 import {
-  clampWindow,
   editingText,
   notify,
+  placePanel,
+  readPanelPosition,
   restoreScroll,
   textBlock,
+  writePanelPosition,
   zoneBlightText,
   zoneCellClass,
 } from "../ui.mjs";
@@ -65,7 +68,7 @@ export class GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     id: PANEL_ID,
     tag: "form",
     classes: ["gddt", "gddt-gm"],
-    position: { width: 720, height: 760 },
+    position: { width: 680, height: 680 },
     window: {
       icon: "fa-solid fa-route",
       resizable: true,
@@ -74,7 +77,7 @@ export class GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       ],
     },
     actions: {
-      tab: GmPanel.onTab,
+      showTab: GmPanel.onShowTab,
       mode: GmPanel.onMode,
       create: GmPanel.onCreate,
       delete: GmPanel.onDelete,
@@ -120,14 +123,31 @@ export class GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
   constructor(options = {}) {
     super(options);
     this.options.window.title = game.i18n.localize("GDDT.GM.Title");
+    Object.assign(this.position, placePanel(readPanelPosition(SETTING_GM_POSITION), {
+      width: 680,
+      height: Math.min(680, Math.max(520, window.innerHeight - 120)),
+    }));
   }
 
   /** @override */
   _onRender(context, options) {
     super._onRender?.(context, options);
-    clampWindow(this);
     restoreScroll(this, ".window-content");
     restoreScroll(this, ".gddt-map");
+  }
+
+  /** @override */
+  _onPosition(position) {
+    super._onPosition?.(position);
+    clearTimeout(this._positionTimer);
+    this._positionTimer = setTimeout(() => writePanelPosition(SETTING_GM_POSITION, this.position), 200);
+  }
+
+  /** @override */
+  _onClose(options) {
+    clearTimeout(this._positionTimer);
+    writePanelPosition(SETTING_GM_POSITION, this.position);
+    return super._onClose?.(options);
   }
 
   /**
@@ -244,7 +264,7 @@ export class GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       ? this.selectedIndex
       : delve.marker;
     const grid = layoutGrid(delve.zones, {
-      pad: 1,
+      pad: mode === "edit" ? 1 : 0,
       currentIndex: delve.marker,
       markReachable: mode === "move",
     });
@@ -352,7 +372,7 @@ export class GmPanel extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** @this {GmPanel} */
-  static async onTab(_event, target) {
+  static async onShowTab(_event, target) {
     const tab = target?.dataset?.tab;
     if (!TABS.includes(tab)) return;
     await persistForm(this);

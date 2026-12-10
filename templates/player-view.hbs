@@ -75,9 +75,10 @@
   <p class="gddt-hint">{{localize "GDDT.Player.NoDelve"}}</p>
   {{/if}}
 
-  {{#if hasExtraHopes}}
+  {{#if hasCharacter}}
   <section class="gddt-section">
-    <h3>{{localize "GDDT.Player.Hope"}}</h3>
+    <h3>{{localize "GDDT.Player.OwnedExplorers"}}</h3>
+    <p class="gddt-hint">{{localize "GDDT.Player.OwnedHint"}}</p>
     {{#each hopes}}
     <p class="{{#if empty}}gddt-warn{{/if}}">{{line}}</p>
     {{/each}}

@@ -1,4 +1,5 @@
 <section class="gddt-window gddt-shell">
+  <div class="gddt-chrome">
   <header class="gddt-status">
     <div class="gddt-stat">
       <span class="gddt-stat-k">{{localize "GDDT.GM.StatDelve"}}</span>
@@ -23,11 +24,12 @@
   </header>
 
   <nav class="gddt-tabs" role="tablist">
-    <button type="button" role="tab" data-action="tab" data-tab="delve" aria-selected="{{#if tabDelve}}true{{else}}false{{/if}}" class="{{#if tabDelve}}is-active{{/if}}">{{localize "GDDT.GM.TabDelve"}}</button>
-    <button type="button" role="tab" data-action="tab" data-tab="supply" aria-selected="{{#if tabSupply}}true{{else}}false{{/if}}" class="{{#if tabSupply}}is-active{{/if}}">{{localize "GDDT.GM.TabSupply"}}</button>
-    <button type="button" role="tab" data-action="tab" data-tab="crew" aria-selected="{{#if tabCrew}}true{{else}}false{{/if}}" class="{{#if tabCrew}}is-active{{/if}}">{{localize "GDDT.GM.TabCrew"}}</button>
-    <button type="button" role="tab" data-action="tab" data-tab="setup" aria-selected="{{#if tabSetup}}true{{else}}false{{/if}}" class="{{#if tabSetup}}is-active{{/if}}">{{localize "GDDT.GM.TabSetup"}}</button>
+    <button type="button" role="tab" data-action="showTab" data-tab="delve" aria-selected="{{#if tabDelve}}true{{else}}false{{/if}}" class="{{#if tabDelve}}is-active{{/if}}">{{localize "GDDT.GM.TabDelve"}}</button>
+    <button type="button" role="tab" data-action="showTab" data-tab="supply" aria-selected="{{#if tabSupply}}true{{else}}false{{/if}}" class="{{#if tabSupply}}is-active{{/if}}">{{localize "GDDT.GM.TabSupply"}}</button>
+    <button type="button" role="tab" data-action="showTab" data-tab="crew" aria-selected="{{#if tabCrew}}true{{else}}false{{/if}}" class="{{#if tabCrew}}is-active{{/if}}">{{localize "GDDT.GM.TabCrew"}}</button>
+    <button type="button" role="tab" data-action="showTab" data-tab="setup" aria-selected="{{#if tabSetup}}true{{else}}false{{/if}}" class="{{#if tabSetup}}is-active{{/if}}">{{localize "GDDT.GM.TabSetup"}}</button>
   </nav>
+  </div>
 
   {{#if tabDelve}}
   <div class="gddt-tab" role="tabpanel">
@@ -139,7 +141,7 @@
     {{else}}
     <p class="gddt-hint">{{localize "GDDT.GM.EmptyDelve"}}</p>
     <div class="gddt-actions">
-      <button type="button" data-action="tab" data-tab="setup">{{localize "GDDT.GM.OpenSetup"}}</button>
+      <button type="button" data-action="showTab" data-tab="setup">{{localize "GDDT.GM.OpenSetup"}}</button>
     </div>
     {{/if}}
   </div>
